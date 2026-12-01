@@ -2188,26 +2188,26 @@ body {background:#041321;}
             const shortName=w.name.replace(/^SPCT_POD_[A-Z]+_/,'');
             const isFirst=wi===0;
             const isLast=wi===s.wis.length-1;
-            const safeCode=w.code.replace(/'/g,"\\'");
-            const safeSec=s.sec.replace(/'/g,"\\'");
+            /* use data-* attributes to avoid any quoting issues in onclick */
+            const eid=`gwi_${w.code.replace(/[^a-zA-Z0-9]/g,'_')}`;
             html+=`<div class="gwi-row" style="${editable?'grid-template-columns:52px 1fr 1fr 280px 220px':''}">
               <div class="gwi-cell idx">${smEsc(w.num)}</div>
               <div class="gwi-cell name" title="${smEsc(shortName)}">${smEsc(shortName)}</div>
               <div class="gwi-cell fullname" title="${smEsc(w.name)}">${smEsc(w.name)}</div>
               <div class="gwi-cell code">${smEsc(w.code)}</div>
               ${editable?`<div class="gwi-cell" style="border-left:1px solid var(--brd2);display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:4px 8px">
-                <button onclick="smShowRenameWI('${safeCode}')" title="Rename" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 8px;cursor:pointer;color:var(--t2);font-size:11px" onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'" onmouseout="this.style.borderColor='var(--brd)';this.style.color='var(--t2)'">✏ Rename</button>
-                <button onclick="smMoveWI('${safeSec}',${wi},-1)" title="Move up" ${isFirst?'disabled style="opacity:0.3;cursor:default"':''} style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 7px;cursor:pointer;color:var(--t2);font-size:11px">↑</button>
-                <button onclick="smMoveWI('${safeSec}',${wi},1)" title="Move down" ${isLast?'disabled style="opacity:0.3;cursor:default"':''} style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 7px;cursor:pointer;color:var(--t2);font-size:11px">↓</button>
-                <button onclick="smDeleteWI('${safeCode}')" title="Delete" style="background:transparent;border:1px solid #c0392b;border-radius:4px;padding:3px 7px;cursor:pointer;color:#c0392b;font-size:11px" onmouseover="this.style.background='#c0392b';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='#c0392b'">🗑</button>
+                <button data-wic="${smEsc(w.code)}" onclick="smShowRenameWI(this.dataset.wic)" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 8px;cursor:pointer;color:var(--t2);font-size:11px">✏ Rename</button>
+                <button data-sec="${smEsc(s.sec)}" data-idx="${wi}" data-dir="-1" onclick="smMoveWI(this.dataset.sec,+this.dataset.idx,+this.dataset.dir)" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 7px;cursor:pointer;color:var(--t2);font-size:11px;${isFirst?'opacity:0.3;pointer-events:none':''}">↑</button>
+                <button data-sec="${smEsc(s.sec)}" data-idx="${wi}" data-dir="1" onclick="smMoveWI(this.dataset.sec,+this.dataset.idx,+this.dataset.dir)" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 7px;cursor:pointer;color:var(--t2);font-size:11px;${isLast?'opacity:0.3;pointer-events:none':''}">↓</button>
+                <button data-wic="${smEsc(w.code)}" onclick="smDeleteWI(this.dataset.wic)" style="background:transparent;border:1px solid #c0392b;border-radius:4px;padding:3px 7px;cursor:pointer;color:#c0392b;font-size:11px">🗑</button>
               </div>`:''}
             </div>
-            ${editable?`<div id="gwi-rename-${w.code.replace(/[^a-zA-Z0-9]/g,'_')}" style="display:none;padding:8px 12px;background:color-mix(in srgb,var(--acc) 6%,var(--bg));border-bottom:1px solid var(--brd);gap:8px;align-items:center;flex-wrap:wrap">
+            ${editable?`<div id="${eid}" style="display:none;flex-wrap:wrap;padding:8px 12px;background:color-mix(in srgb,var(--acc) 6%,var(--bg));border-bottom:1px solid var(--brd);gap:8px;align-items:center">
               <span style="font-size:12px;color:var(--t2);white-space:nowrap">New short name:</span>
-              <input id="gwi-rename-inp-${w.code.replace(/[^a-zA-Z0-9]/g,'_')}" type="text" value="${smEsc(shortName)}" style="flex:1;min-width:200px;font-size:13px;padding:5px 8px;background:var(--bg);border:1px solid var(--acc);border-radius:5px;color:var(--t0)" onkeydown="if(event.key==='Enter')smDoRenameWI('${safeCode}');if(event.key==='Escape')smHideRenameWI('${safeCode}')">
-              <span style="font-size:11px;color:var(--t2)">→ <code id="gwi-rename-preview-${w.code.replace(/[^a-zA-Z0-9]/g,'_')}" style="color:var(--acc)">${smEsc(w.name)}</code></span>
-              <button onclick="smDoRenameWI('${safeCode}')" style="background:var(--acc);border:none;border-radius:4px;padding:5px 14px;cursor:pointer;color:#fff;font-size:12px;font-weight:600">Save</button>
-              <button onclick="smHideRenameWI('${safeCode}')" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:5px 10px;cursor:pointer;color:var(--t2);font-size:12px">Cancel</button>
+              <input id="${eid}_inp" type="text" value="${smEsc(shortName)}" data-wic="${smEsc(w.code)}" style="flex:1;min-width:200px;font-size:13px;padding:5px 8px;background:var(--bg);border:1px solid var(--acc);border-radius:5px;color:var(--t0)" oninput="smRenamePreview(this)" onkeydown="if(event.key==='Enter')smDoRenameWI(this.dataset.wic);if(event.key==='Escape')smHideRenameWI(this.dataset.wic)">
+              <span style="font-size:11px;color:var(--t2)">→ <code id="${eid}_prev" style="color:var(--acc)">${smEsc(w.name)}</code></span>
+              <button data-wic="${smEsc(w.code)}" onclick="smDoRenameWI(this.dataset.wic)" style="background:var(--acc);border:none;border-radius:4px;padding:5px 14px;cursor:pointer;color:#fff;font-size:12px;font-weight:600">Save</button>
+              <button data-wic="${smEsc(w.code)}" onclick="smHideRenameWI(this.dataset.wic)" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:5px 10px;cursor:pointer;color:var(--t2);font-size:12px">Cancel</button>
             </div>`:''}`;
           });
           html+=`</div>`;
@@ -2315,18 +2315,36 @@ body {background:#041321;}
         await Promise.all(writes);
       }
 
-      /* ── Admin: Rename WI short name ── */
-      window.smRenameWI=async function(wiCode){
+      /* ── Admin: Inline Rename WI — show/hide input row ── */
+      function smWIeid(wiCode){return 'gwi_'+wiCode.replace(/[^a-zA-Z0-9]/g,'_');}
+      window.smShowRenameWI=function(wiCode){
+        const eid=smWIeid(wiCode);
+        const row=document.getElementById(eid);
+        if(row){row.style.display='flex';const inp=document.getElementById(eid+'_inp');if(inp){inp.focus();inp.select();}}
+      };
+      window.smHideRenameWI=function(wiCode){
+        const row=document.getElementById(smWIeid(wiCode));
+        if(row)row.style.display='none';
+      };
+      window.smRenamePreview=function(inp){
+        const wiCode=inp.dataset.wic;
+        let foundSec=null;
+        SM_GLOBAL.forEach(s=>s.wis.forEach(w=>{if(w.code===wiCode)foundSec=s;}));
+        const prefix=SM_SEC_PREFIX[foundSec?foundSec.sec:'']||'XX';
+        const prev=document.getElementById(smWIeid(wiCode)+'_prev');
+        if(prev)prev.textContent=`SPCT_POD_${prefix}_${inp.value.trim()||'…'}`;
+      };
+      window.smDoRenameWI=async function(wiCode){
         if(!canEdit()){toast('Admin only','error');return;}
-        /* find current WI */
+        const eid=smWIeid(wiCode);
+        const inp=document.getElementById(eid+'_inp');
+        const newShort=(inp?inp.value:'').trim();
+        if(!newShort){toast('Name cannot be empty','error');return;}
         let foundSec=null,foundWI=null;
         SM_GLOBAL.forEach(s=>s.wis.forEach(w=>{if(w.code===wiCode){foundSec=s;foundWI=w;}}));
-        if(!foundWI){alert('WI not found.');return;}
-        const currentShort=foundWI.name.replace(/^SPCT_POD_[A-Z]+_/,'');
-        const newShort=prompt(`Rename WI "${currentShort}"\n\nEnter new short name:`,currentShort);
-        if(!newShort||newShort.trim()===''||newShort.trim()===currentShort)return;
+        if(!foundWI){toast('WI not found','error');return;}
         const prefix=SM_SEC_PREFIX[foundSec.sec]||'XX';
-        const newOfficialName=`SPCT_POD_${prefix}_${newShort.trim()}`;
+        const newOfficialName=`SPCT_POD_${prefix}_${newShort}`;
         try{
           await setDoc(doc(db(),'wiGlobal',wiCode),{
             sec:foundSec.sec,secName:foundSec.secName,
@@ -2335,7 +2353,37 @@ body {background:#041321;}
           foundWI.name=newOfficialName;
           smRenderGlobalTab();
           toast('WI renamed','ok');
-        }catch(e){alert('Rename failed: '+e.message);}
+        }catch(e){toast('Rename failed: '+e.message,'error');console.error(e);}
+      };
+
+      /* ── Admin: Move WI up or down within its section ── */
+      window.smMoveWI=async function(secId,idx,dir){
+        if(!canEdit()){toast('Admin only','error');return;}
+        const sec=SM_GLOBAL.find(s=>s.sec===secId);
+        if(!sec)return;
+        const newIdx=idx+dir;
+        if(newIdx<0||newIdx>=sec.wis.length)return;
+        /* swap in local array */
+        const tmp=sec.wis[idx];
+        sec.wis[idx]=sec.wis[newIdx];
+        sec.wis[newIdx]=tmp;
+        /* reassign num values to match new order: keep section prefix, renumber 1,2,3… */
+        sec.wis.forEach((w,i)=>{
+          w.num=`${secId}.${i+1}`;
+          /* update code to match new num */
+          const prefix=SM_SEC_PREFIX[secId]||'XX';
+          w.code=`SPCT_POD_${prefix}_WI_${w.num}`;
+        });
+        /* persist all WIs in this section to Firestore */
+        try{
+          const writes=sec.wis.map((w,i)=>setDoc(doc(db(),'wiGlobal',w.code),{
+            sec:sec.sec,secName:sec.secName,
+            num:w.num,name:w.name,code:w.code,docs:w.docs||'',order:i+1
+          }));
+          await Promise.all(writes);
+          smRenderGlobalTab();
+          toast('Order saved','ok');
+        }catch(e){toast('Reorder failed: '+e.message,'error');console.error(e);}
       };
 
       /* ── Admin: Delete WI ── */

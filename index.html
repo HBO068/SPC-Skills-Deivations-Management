@@ -1339,6 +1339,8 @@ body {background:#041321;}
       #pg-s2 .gwi-cell.name{font-weight:500;color:var(--t0)}
       #pg-s2 .gwi-cell.fullname{font-family:ui-monospace,monospace;font-size:11px;color:var(--t2);border-left:1px solid var(--brd2)}
       #pg-s2 .gwi-cell.code{font-family:ui-monospace,monospace;font-size:12px;color:var(--acc);border-left:1px solid var(--brd2)}
+      #pg-s2 .gwi-add-wi-btn{background:var(--acc);border:none;border-radius:6px;padding:6px 14px;cursor:pointer;color:#fff;font-size:13px;font-weight:600;white-space:nowrap}
+      #pg-s2 .gwi-add-wi-btn:hover{opacity:.88}
       #pg-s2 .gwi-stats{display:flex;flex-wrap:wrap;gap:10px 28px;padding:12px 16px;border-top:1px solid var(--brd);background:var(--bg)}
       #pg-s2 .gwi-stat{display:flex;flex-direction:column}
       #pg-s2 .gwi-stat b{font-size:20px;font-weight:700;color:var(--t0);font-variant-numeric:tabular-nums}
@@ -1425,146 +1427,12 @@ body {background:#041321;}
       }
       </style>
 
-      <!-- TAB PANEL: Global WI Structure (reference, hardcoded) -->
+      <!-- TAB PANEL: Global WI Structure (dynamic — rendered from Firestore) -->
       <div class="s2-panel active" id="s2-panel-global">
       <div class="gwi-wrap">
-        <div class="gwi-header">
-          <div>
-            <h2 class="wil-h2" style="margin:0 0 4px">Global WI Structure</h2>
-            <p class="gwi-note">Reference table — 26 Work Instructions across 10 sections. This is the master standard; use Scope Mapping to activate WIs per terminal.</p>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-            <div class="gwi-badge"><b>10</b> sections</div>
-            <div class="gwi-badge"><b>22</b> WIs total</div>
-          </div>
-        </div>
-
-        <!-- Section 1: Vessel Ship File Handling -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">1</span>
-            <span class="gwi-sec-name">Vessel Ship File Handling</span>
-            <span class="gwi-sec-count">2 WIs</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">1.1</div><div class="gwi-cell name">Vessel Ship File Adjusment</div><div class="gwi-cell fullname">SPCT_POD_VS_Vessel Ship File Adjusment</div><div class="gwi-cell code">SPCT_POD_VS_WI_1.1</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">1.2</div><div class="gwi-cell name">Vessel Pinning</div><div class="gwi-cell fullname">SPCT_POD_VS_Vessel Pinning</div><div class="gwi-cell code">SPCT_POD_VS_WI_1.2</div></div>
-        </div>
-
-        <!-- Section 2: Cargo Control -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">2</span>
-            <span class="gwi-sec-name">Cargo Control</span>
-            <span class="gwi-sec-count">5 WIs</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">2.1</div><div class="gwi-cell name">Arrival Stowplan &amp; EDI Handling</div><div class="gwi-cell fullname">SPCT_POD_CC_Arrival Stowplan &amp; EDI Handling</div><div class="gwi-cell code">SPCT_POD_CC_WI_2.1</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">2.2</div><div class="gwi-cell name">Discharge EDIs &amp; List Handling</div><div class="gwi-cell fullname">SPCT_POD_CC_Discharge EDIs &amp; List Handling</div><div class="gwi-cell code">SPCT_POD_CC_WI_2.2</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">2.3</div><div class="gwi-cell name">Load EDI &amp; List Handling</div><div class="gwi-cell fullname">SPCT_POD_CC_Load EDI &amp; List Handling</div><div class="gwi-cell code">SPCT_POD_CC_WI_2.3</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">2.4</div><div class="gwi-cell name">Empties Request Handling</div><div class="gwi-cell fullname">SPCT_POD_CC_Empties Request Handling</div><div class="gwi-cell code">SPCT_POD_CC_WI_2.4</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">2.5</div><div class="gwi-cell name">Short-Steeming EDIs Handling</div><div class="gwi-cell fullname">SPCT_POD_CC_Short-Steeming EDIs Handling</div><div class="gwi-cell code">SPCT_POD_CC_WI_2.5</div></div>
-        </div>
-
-        <!-- Section 3: Safety & Commercial -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">3</span>
-            <span class="gwi-sec-name">Safety &amp; Commercial</span>
-            <span class="gwi-sec-count">1 WI</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">3.1</div><div class="gwi-cell name">Safety &amp; Commercial Requirements</div><div class="gwi-cell fullname">SPCT_POD_SC_Safety &amp; Commercial Requirements</div><div class="gwi-cell code">SPCT_POD_SC_WI_3.1</div></div>
-        </div>
-
-        <!-- Section 4: Vessel Planning -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">4</span>
-            <span class="gwi-sec-name">Vessel Planning</span>
-            <span class="gwi-sec-count">4 WIs</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">4.1</div><div class="gwi-cell name">Quay Commander Setup</div><div class="gwi-cell fullname">SPCT_POD_VP_Quay Commander Setup</div><div class="gwi-cell code">SPCT_POD_VP_WI_4.1</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">4.2</div><div class="gwi-cell name">Discharge &amp; Load Sequencing</div><div class="gwi-cell fullname">SPCT_POD_VP_Discharge &amp; Load Sequencing</div><div class="gwi-cell code">SPCT_POD_VP_WI_4.2</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">4.3</div><div class="gwi-cell name">Yard Picking Strategy</div><div class="gwi-cell fullname">SPCT_POD_VP_Yard Picking Strategy</div><div class="gwi-cell code">SPCT_POD_VP_WI_4.3</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">4.4</div><div class="gwi-cell name">Load Planning (I.O.S.R.A)</div><div class="gwi-cell fullname">SPCT_POD_VP_Load Planning (I.O.S.R.A)</div><div class="gwi-cell code">SPCT_POD_VP_WI_4.4</div></div>
-        </div>
-
-        <!-- Section 5: Pre-Sign Off  Check -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">5</span>
-            <span class="gwi-sec-name">Pre-Sign Off  Check</span>
-            <span class="gwi-sec-count">3 WIs</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">5.1</div><div class="gwi-cell name">Vessel Stowage Check: Loadstar</div><div class="gwi-cell fullname">SPCT_POD_PS_Vessel Stowage Check: Loadstar</div><div class="gwi-cell code">SPCT_POD_PS_WI_5.1</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">5.2</div><div class="gwi-cell name">Vessel Stowage Check: Seacos</div><div class="gwi-cell fullname">SPCT_POD_PS_Vessel Stowage Check: Seacos</div><div class="gwi-cell code">SPCT_POD_PS_WI_5.2</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">5.3</div><div class="gwi-cell name">Vessel Planning Quality Check</div><div class="gwi-cell fullname">SPCT_POD_PS_Vessel Planning Quality Check</div><div class="gwi-cell code">SPCT_POD_PS_WI_5.3</div></div>
-        </div>
-
-        <!-- Section 6: Vessel Approval -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">6</span>
-            <span class="gwi-sec-name">Vessel Approval</span>
-            <span class="gwi-sec-count">1 WI</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">6.1</div><div class="gwi-cell name">Vessel Approval</div><div class="gwi-cell fullname">SPCT_POD_VA_Vessel Approval</div><div class="gwi-cell code">SPCT_POD_VA_WI_6.1</div></div>
-        </div>
-
-        <!-- Section 7: Vessel Sign-Off -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">7</span>
-            <span class="gwi-sec-name">Vessel Sign-Off</span>
-            <span class="gwi-sec-count">1 WI</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">7.1</div><div class="gwi-cell name">Vessel Sign-Off</div><div class="gwi-cell fullname">SPCT_POD_VS_Vessel Sign-Off</div><div class="gwi-cell code">SPCT_POD_VS_WI_7.1</div></div>
-        </div>
-
-        <!-- Section 8: Call Information -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">8</span>
-            <span class="gwi-sec-name">Call Information</span>
-            <span class="gwi-sec-count">1 WI</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">8.1</div><div class="gwi-cell name">Vessel Call Information Management</div><div class="gwi-cell fullname">SPCT_POD_CA_Vessel Call Information Management</div><div class="gwi-cell code">SPCT_POD_CA_WI_8.1</div></div>
-        </div>
-
-        <!-- Section 9: Vessel Documentation Handling -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">9</span>
-            <span class="gwi-sec-name">Vessel Documentation Handling</span>
-            <span class="gwi-sec-count">3 WIs</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">9.1</div><div class="gwi-cell name">Vessel Filing</div><div class="gwi-cell fullname">SPCT_POD_VD_Vessel Filing</div><div class="gwi-cell code">SPCT_POD_VD_WI_9.1</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">9.2</div><div class="gwi-cell name">Vessel Archiving</div><div class="gwi-cell fullname">SPCT_POD_VD_Vessel Archiving</div><div class="gwi-cell code">SPCT_POD_VD_WI_9.2</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">9.3</div><div class="gwi-cell name">Vessel Timeline Documentation</div><div class="gwi-cell fullname">SPCT_POD_VD_Vessel Timeline Documentation</div><div class="gwi-cell code">SPCT_POD_VD_WI_9.3</div></div>
-        </div>
-
-        <!-- Section 10: Yard Planning  (Housekeeping) -->
-        <div class="gwi-section">
-          <div class="gwi-sec-hd">
-            <span class="gwi-sec-num">10</span>
-            <span class="gwi-sec-name">Yard Planning  (Housekeeping)</span>
-            <span class="gwi-sec-count">1 WI</span>
-          </div>
-          <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div></div>
-          <div class="gwi-row"><div class="gwi-cell idx">10.1</div><div class="gwi-cell name">Vessel Timeline Documentation</div><div class="gwi-cell fullname">SPCT_POD_YP_Housekeeping Planning</div><div class="gwi-cell code">SPCT_POD_YP_WI_10.1</div></div>
-        </div>
-
-        <div class="gwi-stats">
-          <div class="gwi-stat"><b>10</b><span>Sections</span></div>
-          <div class="gwi-stat"><b>22</b><span>Total WIs</span></div>
-          <div class="gwi-stat"><b>SPCT_POD_XX_…</b><span>Replace POD with terminal code when scoping</span></div>
+        <!-- Dynamic content rendered by smRenderGlobalTab() after Firestore load -->
+        <div id="gwi-dynamic-wrap" style="display:contents">
+          <div style="color:var(--t2);font-size:13px;padding:24px 0">Loading Global WI Structure…</div>
         </div>
       </div><!-- /gwi-wrap -->
       </div><!-- /s2-panel-global -->
@@ -2152,8 +2020,18 @@ body {background:#041321;}
       ════════════════════════════════════════════════ */
       (function(){
 
-      /* ── Global WI Structure (hardcoded — update on request) ── */
-      const SM_GLOBAL=[
+      /* ── Global WI Structure — loaded from Firestore wiGlobal collection ── */
+      let SM_GLOBAL=[];  /* populated by smLoadGlobal(); mutable */
+      let SM_TOTAL_WIS=0;
+
+      /* Section prefix map (sec number → 2-letter prefix) */
+      const SM_SEC_PREFIX={
+        '1':'VS','2':'CC','3':'SC','4':'VP','5':'PS',
+        '6':'VA','7':'VS','8':'CA','9':'VD','10':'YP'
+      };
+
+      /* Seed data — used only on very first load when wiGlobal collection is empty */
+      const SM_GLOBAL_SEED=[
         {sec:'1',secName:'Vessel Ship File Handling',wis:[
           {num:'1.1',name:'SPCT_POD_VS_Vessel Ship File Adjusment',code:'SPCT_POD_VS_WI_1.1',docs:'Ship Editor Manual'},
           {num:'1.2',name:'SPCT_POD_VS_Vessel Pinning',code:'SPCT_POD_VS_WI_1.2',docs:''}
@@ -2197,7 +2075,284 @@ body {background:#041321;}
           {num:'10.1',name:'SPCT_POD_YP_Housekeeping Planning',code:'SPCT_POD_YP_WI_10.1',docs:''}
         ]}
       ];
-      const SM_TOTAL_WIS=SM_GLOBAL.reduce((a,s)=>a+s.wis.length,0);
+
+      /* ── Load Global WI Structure from Firestore (seed on first load if empty) ── */
+      async function smLoadGlobal(){
+        try{
+          const snap=await getDocs(collection(db(),'wiGlobal'));
+          if(!snap.empty){
+            /* rebuild SM_GLOBAL from Firestore documents */
+            const secMap={};
+            snap.forEach(d=>{
+              const wi=d.data(); /* {sec,secName,num,name,code,docs,order} */
+              if(!secMap[wi.sec])secMap[wi.sec]={sec:wi.sec,secName:wi.secName,wis:[]};
+              secMap[wi.sec].wis.push({num:wi.num,name:wi.name,code:wi.code,docs:wi.docs||''});
+            });
+            /* sort sections numerically, wis by num */
+            SM_GLOBAL=Object.values(secMap).sort((a,b)=>parseFloat(a.sec)-parseFloat(b.sec));
+            SM_GLOBAL.forEach(s=>s.wis.sort((a,b)=>parseFloat(a.num)-parseFloat(b.num)));
+          } else {
+            /* first ever load — seed from built-in data */
+            SM_GLOBAL=SM_GLOBAL_SEED;
+            await smSeedGlobal();
+          }
+          SM_TOTAL_WIS=SM_GLOBAL.reduce((a,s)=>a+s.wis.length,0);
+          smRenderGlobalTab();
+        }catch(e){
+          console.error('smLoadGlobal',e);
+          /* fallback to seed so the app still works */
+          SM_GLOBAL=SM_GLOBAL_SEED;
+          SM_TOTAL_WIS=SM_GLOBAL.reduce((a,s)=>a+s.wis.length,0);
+          smRenderGlobalTab();
+        }
+      }
+
+      /* Write all seed WIs to wiGlobal collection */
+      async function smSeedGlobal(){
+        try{
+          const writes=[];
+          SM_GLOBAL_SEED.forEach(s=>{
+            s.wis.forEach((w,i)=>{
+              const id=w.code; /* use the WI code as doc ID — unique */
+              writes.push(setDoc(doc(db(),'wiGlobal',id),{
+                sec:s.sec,secName:s.secName,
+                num:w.num,name:w.name,code:w.code,docs:w.docs||'',
+                order:parseFloat(w.num)
+              }));
+            });
+          });
+          await Promise.all(writes);
+        }catch(e){console.error('smSeedGlobal',e);}
+      }
+
+      /* ── Render the Global WI Structure tab dynamically ── */
+      function smRenderGlobalTab(){
+        const wrap=document.getElementById('gwi-dynamic-wrap');
+        if(!wrap)return;
+        const totalWIs=SM_GLOBAL.reduce((a,s)=>a+s.wis.length,0);
+        const totalSecs=SM_GLOBAL.length;
+        const editable=canEdit();
+        let html=`<div class="gwi-header">
+          <div>
+            <h2 class="wil-h2" style="margin:0 0 4px">Global WI Structure</h2>
+            <p class="gwi-note">Master standard — managed in Firestore. Changes propagate to all terminals automatically.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <div class="gwi-badge"><b>${totalSecs}</b> sections</div>
+            <div class="gwi-badge"><b>${totalWIs}</b> WIs total</div>
+            ${editable?`<button class="gwi-add-wi-btn" onclick="smShowAddWI()">+ Add WI</button>`:''}
+          </div>
+        </div>`;
+
+        /* Add WI form (admin only, hidden by default) */
+        if(editable){
+          html+=`<div id="gwi-add-form" style="display:none;background:var(--s1);border:1px solid var(--acc);border-radius:8px;padding:16px;gap:12px;flex-wrap:wrap;align-items:flex-end;flex-direction:column">
+            <div style="display:flex;flex-wrap:wrap;gap:12px;width:100%;align-items:flex-end">
+              <div style="flex:0 0 auto;min-width:180px">
+                <label style="display:block;font-size:11px;color:var(--t2);margin-bottom:4px;font-weight:600">Process Step (Section)</label>
+                <select id="gwi-new-sec" style="width:100%;font-size:13px;padding:6px 8px;background:var(--bg);border:1px solid var(--brd);border-radius:5px;color:var(--t0)" onchange="smPreviewWICode()">
+                  ${SM_GLOBAL.map(s=>`<option value="${s.sec}">${s.sec}. ${s.secName}</option>`).join('')}
+                </select>
+              </div>
+              <div style="flex:1;min-width:200px">
+                <label style="display:block;font-size:11px;color:var(--t2);margin-bottom:4px;font-weight:600">WI Short Name</label>
+                <input id="gwi-new-shortname" type="text" placeholder="e.g. Dangerous Goods Check" style="width:100%;font-size:13px;padding:6px 8px;background:var(--bg);border:1px solid var(--brd);border-radius:5px;color:var(--t0)" oninput="smPreviewWICode()">
+              </div>
+              <div style="flex:1;min-width:160px">
+                <label style="display:block;font-size:11px;color:var(--t2);margin-bottom:4px;font-weight:600">Rel. Docs (optional)</label>
+                <input id="gwi-new-docs" type="text" placeholder="e.g. DG Register" style="width:100%;font-size:13px;padding:6px 8px;background:var(--bg);border:1px solid var(--brd);border-radius:5px;color:var(--t0)">
+              </div>
+            </div>
+            <div id="gwi-preview-box" style="width:100%;background:var(--bg);border:1px solid var(--brd);border-radius:5px;padding:10px 12px;font-size:12px;color:var(--t2);display:none">
+              <div>Official Name: <code id="gwi-preview-name" style="color:var(--t0)">—</code></div>
+              <div style="margin-top:4px">Code: <code id="gwi-preview-code" style="color:var(--acc)">—</code></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;width:100%">
+              <span id="gwi-add-msg" style="font-size:12px;color:#c0392b;flex:1"></span>
+              <button onclick="smHideAddWI()" style="background:transparent;border:1px solid var(--brd);border-radius:5px;padding:6px 14px;cursor:pointer;color:var(--t2);font-size:13px">Cancel</button>
+              <button onclick="smAddWI()" style="background:var(--acc);border:none;border-radius:5px;padding:6px 18px;cursor:pointer;color:#fff;font-size:13px;font-weight:600">Add WI</button>
+            </div>
+          </div>`;
+        }
+
+        /* Sections */
+        SM_GLOBAL.forEach(s=>{
+          html+=`<div class="gwi-section">
+            <div class="gwi-sec-hd">
+              <span class="gwi-sec-num">${smEsc(s.sec)}</span>
+              <span class="gwi-sec-name">${smEsc(s.secName)}</span>
+              <span class="gwi-sec-count">${s.wis.length} WI${s.wis.length!==1?'s':''}</span>
+            </div>
+            <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div>${editable?'<div class="gwi-cell" style="width:120px;min-width:120px;border-left:1px solid var(--brd2)">Actions</div>':''}</div>`;
+          s.wis.forEach(w=>{
+            const shortName=w.name.replace(/^SPCT_POD_[A-Z]+_/,'');
+            html+=`<div class="gwi-row" style="${editable?'grid-template-columns:52px 1fr 1fr 280px 120px':''}">
+              <div class="gwi-cell idx">${smEsc(w.num)}</div>
+              <div class="gwi-cell name" title="${smEsc(shortName)}">${smEsc(shortName)}</div>
+              <div class="gwi-cell fullname" title="${smEsc(w.name)}">${smEsc(w.name)}</div>
+              <div class="gwi-cell code">${smEsc(w.code)}</div>
+              ${editable?`<div class="gwi-cell" style="border-left:1px solid var(--brd2);display:flex;gap:6px;align-items:center">
+                <button onclick="smRenameWI('${smEsc(w.code)}')" title="Rename" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 8px;cursor:pointer;color:var(--t2);font-size:11px" onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'" onmouseout="this.style.borderColor='var(--brd)';this.style.color='var(--t2)'">✏ Rename</button>
+                <button onclick="smDeleteWI('${smEsc(w.code)}')" title="Delete" style="background:transparent;border:1px solid #c0392b;border-radius:4px;padding:3px 8px;cursor:pointer;color:#c0392b;font-size:11px" onmouseover="this.style.background='#c0392b';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='#c0392b'">🗑</button>
+              </div>`:''}
+            </div>`;
+          });
+          html+=`</div>`;
+        });
+
+        html+=`<div class="gwi-stats">
+          <div class="gwi-stat"><b>${totalSecs}</b><span>Sections</span></div>
+          <div class="gwi-stat"><b>${totalWIs}</b><span>Total WIs</span></div>
+          <div class="gwi-stat"><b>SPCT_POD_XX_…</b><span>Replace POD with terminal code when scoping</span></div>
+        </div>`;
+
+        wrap.innerHTML=html;
+      }
+
+      /* ── Admin: Show/hide Add WI form ── */
+      window.smShowAddWI=function(){
+        const f=document.getElementById('gwi-add-form');
+        if(f){f.style.display='flex';document.getElementById('gwi-new-shortname').focus();}
+      };
+      window.smHideAddWI=function(){
+        const f=document.getElementById('gwi-add-form');
+        if(f){f.style.display='none';}
+        const m=document.getElementById('gwi-add-msg');if(m)m.textContent='';
+      };
+
+      /* Preview generated name + code as admin types */
+      window.smPreviewWICode=function(){
+        const secVal=(document.getElementById('gwi-new-sec')||{}).value||'';
+        const shortName=((document.getElementById('gwi-new-shortname')||{}).value||'').trim();
+        const box=document.getElementById('gwi-preview-box');
+        if(!secVal||!shortName){if(box)box.style.display='none';return;}
+        const prefix=SM_SEC_PREFIX[secVal]||'XX';
+        const sec=SM_GLOBAL.find(s=>s.sec===secVal);
+        /* next WI number in this section */
+        const existing=sec?sec.wis.map(w=>parseFloat(w.num)):[];
+        const maxN=existing.length?Math.max(...existing):parseFloat(secVal+'.')+0.9;
+        const nextM=existing.length?Math.round((Math.max(...existing.map(n=>parseFloat((n+'').split('.')[1]||0)))+1)):1;
+        const nextNum=`${secVal}.${nextM}`;
+        const officialName=`SPCT_POD_${prefix}_${shortName}`;
+        const wiCode=`SPCT_POD_${prefix}_WI_${nextNum}`;
+        const pn=document.getElementById('gwi-preview-name');
+        const pc=document.getElementById('gwi-preview-code');
+        if(pn)pn.textContent=officialName;
+        if(pc)pc.textContent=wiCode;
+        if(box)box.style.display='block';
+      };
+
+      /* ── Admin: Add WI ── */
+      window.smAddWI=async function(){
+        if(!canEdit()){toast('Admin only','error');return;}
+        const secVal=(document.getElementById('gwi-new-sec')||{}).value||'';
+        const shortName=((document.getElementById('gwi-new-shortname')||{}).value||'').trim();
+        const docs=((document.getElementById('gwi-new-docs')||{}).value||'').trim();
+        const msgEl=document.getElementById('gwi-add-msg');
+        if(!secVal||!shortName){if(msgEl)msgEl.textContent='Please choose a section and enter a name.';return;}
+        const prefix=SM_SEC_PREFIX[secVal]||'XX';
+        const sec=SM_GLOBAL.find(s=>s.sec===secVal);
+        const existing=sec?sec.wis.map(w=>parseFloat((w.num+'').split('.')[1]||0)):[];
+        const nextM=existing.length?Math.max(...existing)+1:1;
+        const nextNum=`${secVal}.${nextM}`;
+        const officialName=`SPCT_POD_${prefix}_${shortName}`;
+        const wiCode=`SPCT_POD_${prefix}_WI_${nextNum}`;
+        /* check for duplicate */
+        if(sec&&sec.wis.find(w=>w.code===wiCode)){if(msgEl)msgEl.textContent='A WI with this code already exists.';return;}
+        if(msgEl)msgEl.textContent='Saving…';
+        try{
+          await setDoc(doc(db(),'wiGlobal',wiCode),{
+            sec:secVal,secName:sec?sec.secName:'',
+            num:nextNum,name:officialName,code:wiCode,docs:docs,order:parseFloat(nextNum)
+          });
+          /* update local SM_GLOBAL */
+          if(sec){sec.wis.push({num:nextNum,name:officialName,code:wiCode,docs:docs});}
+          else{SM_GLOBAL.push({sec:secVal,secName:'',wis:[{num:nextNum,name:officialName,code:wiCode,docs:docs}]});}
+          SM_TOTAL_WIS=SM_GLOBAL.reduce((a,s)=>a+s.wis.length,0);
+          /* propagate to all existing terminals as Out of Scope */
+          await smPropagateNewWI(secVal,nextNum,officialName,wiCode,docs);
+          /* reset form */
+          if(document.getElementById('gwi-new-shortname'))document.getElementById('gwi-new-shortname').value='';
+          if(document.getElementById('gwi-new-docs'))document.getElementById('gwi-new-docs').value='';
+          if(msgEl)msgEl.textContent='';
+          smHideAddWI();
+          smRenderGlobalTab();
+          toast('WI added and propagated to all terminals','ok');
+        }catch(e){if(msgEl)msgEl.textContent='Error: '+e.message;console.error(e);}
+      };
+
+      /* Propagate new WI to all existing terminals as Out of Scope */
+      async function smPropagateNewWI(sec,num,name,code,docs){
+        const termCodes=Object.keys(SM_TERMINALS);
+        if(!termCodes.length)return;
+        const writes=termCodes.map(async tCode=>{
+          try{
+            /* load scope if not cached */
+            if(!SM_SCOPE[tCode]){await smLoadScopeOnly(tCode);}
+            const rows=SM_SCOPE[tCode]?[...SM_SCOPE[tCode].rows]:[];
+            /* only add if not already present */
+            if(rows.find(r=>r.num===num))return;
+            const termCode=code.replace('SPCT_POD_',`SPCT_${tCode}_`);
+            rows.push({sec,num,name,code:termCode,docs,scope:'Out of Scope',
+              version:'',status:'',approvalReq:'',creationDate:'',approvalDate:'',uploadDate:'',revisionDate:''});
+            await setDoc(doc(db(),'wiScope',tCode),{rows,updatedAt:new Date().toISOString()});
+            SM_SCOPE[tCode]={rows};
+          }catch(e){console.error('propagate to',tCode,e);}
+        });
+        await Promise.all(writes);
+      }
+
+      /* ── Admin: Rename WI short name ── */
+      window.smRenameWI=async function(wiCode){
+        if(!canEdit()){toast('Admin only','error');return;}
+        /* find current WI */
+        let foundSec=null,foundWI=null;
+        SM_GLOBAL.forEach(s=>s.wis.forEach(w=>{if(w.code===wiCode){foundSec=s;foundWI=w;}}));
+        if(!foundWI){alert('WI not found.');return;}
+        const currentShort=foundWI.name.replace(/^SPCT_POD_[A-Z]+_/,'');
+        const newShort=prompt(`Rename WI "${currentShort}"\n\nEnter new short name:`,currentShort);
+        if(!newShort||newShort.trim()===''||newShort.trim()===currentShort)return;
+        const prefix=SM_SEC_PREFIX[foundSec.sec]||'XX';
+        const newOfficialName=`SPCT_POD_${prefix}_${newShort.trim()}`;
+        try{
+          await setDoc(doc(db(),'wiGlobal',wiCode),{
+            sec:foundSec.sec,secName:foundSec.secName,
+            num:foundWI.num,name:newOfficialName,code:foundWI.code,docs:foundWI.docs||'',order:parseFloat(foundWI.num)
+          });
+          foundWI.name=newOfficialName;
+          smRenderGlobalTab();
+          toast('WI renamed','ok');
+        }catch(e){alert('Rename failed: '+e.message);}
+      };
+
+      /* ── Admin: Delete WI ── */
+      window.smDeleteWI=async function(wiCode){
+        if(!canEdit()){toast('Admin only','error');return;}
+        let foundSec=null,foundWI=null;
+        SM_GLOBAL.forEach(s=>s.wis.forEach(w=>{if(w.code===wiCode){foundSec=s;foundWI=w;}}));
+        if(!foundWI){alert('WI not found.');return;}
+        const shortName=foundWI.name.replace(/^SPCT_POD_[A-Z]+_/,'');
+        if(!confirm(`Delete WI "${foundWI.num} – ${shortName}"?\n\nThis will remove it from all terminals. This cannot be undone.`))return;
+        try{
+          await deleteDoc(doc(db(),'wiGlobal',wiCode));
+          /* remove from all terminal scopes */
+          const termCodes=Object.keys(SM_TERMINALS);
+          const writes=termCodes.map(async tCode=>{
+            try{
+              if(!SM_SCOPE[tCode]){await smLoadScopeOnly(tCode);}
+              const rows=(SM_SCOPE[tCode]?.rows||[]).filter(r=>r.num!==foundWI.num);
+              await setDoc(doc(db(),'wiScope',tCode),{rows,updatedAt:new Date().toISOString()});
+              SM_SCOPE[tCode]={rows};
+            }catch(e){console.error('delete from scope',tCode,e);}
+          });
+          await Promise.all(writes);
+          /* update local SM_GLOBAL */
+          if(foundSec){foundSec.wis=foundSec.wis.filter(w=>w.code!==wiCode);}
+          SM_TOTAL_WIS=SM_GLOBAL.reduce((a,s)=>a+s.wis.length,0);
+          smRenderGlobalTab();
+          toast('WI deleted and removed from all terminals','ok');
+        }catch(e){alert('Delete failed: '+e.message);}
+      };
       const SM_STATUS_OPTS=['','Under Creation','Under Review','Under Approval','Approved','Under Upload','Uploaded'];
       const SM_SCOPE_OPTS=['Out of Scope','In Scope','Partial Scope'];
       /* Counting rules from status */
@@ -2223,9 +2378,10 @@ body {background:#041321;}
       const setDoc=(...a)=>window._fsSetDoc(...a);
       const deleteDoc=(...a)=>window._fsDelDoc(...a);
 
-      /* Load all terminals */
+      /* Load all terminals — always loads global structure first */
       async function smLoadTerminals(){
         try{
+          await smLoadGlobal(); /* ensure SM_GLOBAL is populated from Firestore */
           const snap=await getDocs(collection(db(),'wiTerminals'));
           SM_TERMINALS={};
           snap.forEach(d=>{SM_TERMINALS[d.id]={...d.data()}});

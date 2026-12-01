@@ -2081,9 +2081,28 @@ body {background:#041321;}
         try{
           const snap=await getDocs(collection(db(),'wiGlobal'));
           if(!snap.empty){
+            /* ── one-time migration: SC → SCC for section 3 ── */
+            const migWrites=[];
+            snap.forEach(d=>{
+              const wi=d.data();
+              if(wi.sec==='3'&&(wi.secName!=='Safety, Customs & Commercial'||/SPCT_POD_SC_/.test(wi.code)||/SPCT_POD_SC_/.test(wi.name))){
+                const newSecName='Safety, Customs & Commercial';
+                const newName=(wi.name||'').replace(/SPCT_POD_SC_/g,'SPCT_POD_SCC_');
+                const newCode=(wi.code||'').replace(/SPCT_POD_SC_/g,'SPCT_POD_SCC_');
+                /* delete old doc if code changed, write new doc */
+                if(newCode!==wi.code)migWrites.push(deleteDoc(doc(db(),'wiGlobal',wi.code)));
+                migWrites.push(setDoc(doc(db(),'wiGlobal',newCode),{
+                  sec:wi.sec,secName:newSecName,num:wi.num,name:newName,
+                  code:newCode,docs:wi.docs||'',order:wi.order??parseFloat(wi.num)
+                }));
+              }
+            });
+            if(migWrites.length)await Promise.all(migWrites);
+            /* reload after migration so we read the corrected documents */
+            const snap2=migWrites.length?await getDocs(collection(db(),'wiGlobal')):snap;
             /* rebuild SM_GLOBAL from Firestore documents */
             const secMap={};
-            snap.forEach(d=>{
+            snap2.forEach(d=>{
               const wi=d.data(); /* {sec,secName,num,name,code,docs,order} */
               if(!secMap[wi.sec])secMap[wi.sec]={sec:wi.sec,secName:wi.secName,wis:[]};
               secMap[wi.sec].wis.push({num:wi.num,name:wi.name,code:wi.code,docs:wi.docs||'',order:wi.order??parseFloat(wi.num)});

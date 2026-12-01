@@ -2183,19 +2183,32 @@ body {background:#041321;}
               <span class="gwi-sec-name">${smEsc(s.secName)}</span>
               <span class="gwi-sec-count">${s.wis.length} WI${s.wis.length!==1?'s':''}</span>
             </div>
-            <div class="gwi-row hd"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div>${editable?'<div class="gwi-cell" style="width:120px;min-width:120px;border-left:1px solid var(--brd2)">Actions</div>':''}</div>`;
-          s.wis.forEach(w=>{
+            <div class="gwi-row hd" style="${editable?'grid-template-columns:52px 1fr 1fr 280px 220px':''}"><div class="gwi-cell idx">#</div><div class="gwi-cell name">Work Instruction</div><div class="gwi-cell fullname">Work Instruction Name</div><div class="gwi-cell code">Code</div>${editable?'<div class="gwi-cell" style="border-left:1px solid var(--brd2)">Actions</div>':''}</div>`;
+          s.wis.forEach((w,wi)=>{
             const shortName=w.name.replace(/^SPCT_POD_[A-Z]+_/,'');
-            html+=`<div class="gwi-row" style="${editable?'grid-template-columns:52px 1fr 1fr 280px 120px':''}">
+            const isFirst=wi===0;
+            const isLast=wi===s.wis.length-1;
+            const safeCode=w.code.replace(/'/g,"\\'");
+            const safeSec=s.sec.replace(/'/g,"\\'");
+            html+=`<div class="gwi-row" style="${editable?'grid-template-columns:52px 1fr 1fr 280px 220px':''}">
               <div class="gwi-cell idx">${smEsc(w.num)}</div>
               <div class="gwi-cell name" title="${smEsc(shortName)}">${smEsc(shortName)}</div>
               <div class="gwi-cell fullname" title="${smEsc(w.name)}">${smEsc(w.name)}</div>
               <div class="gwi-cell code">${smEsc(w.code)}</div>
-              ${editable?`<div class="gwi-cell" style="border-left:1px solid var(--brd2);display:flex;gap:6px;align-items:center">
-                <button onclick="smRenameWI('${smEsc(w.code)}')" title="Rename" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 8px;cursor:pointer;color:var(--t2);font-size:11px" onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'" onmouseout="this.style.borderColor='var(--brd)';this.style.color='var(--t2)'">✏ Rename</button>
-                <button onclick="smDeleteWI('${smEsc(w.code)}')" title="Delete" style="background:transparent;border:1px solid #c0392b;border-radius:4px;padding:3px 8px;cursor:pointer;color:#c0392b;font-size:11px" onmouseover="this.style.background='#c0392b';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='#c0392b'">🗑</button>
+              ${editable?`<div class="gwi-cell" style="border-left:1px solid var(--brd2);display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:4px 8px">
+                <button onclick="smShowRenameWI('${safeCode}')" title="Rename" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 8px;cursor:pointer;color:var(--t2);font-size:11px" onmouseover="this.style.borderColor='var(--acc)';this.style.color='var(--acc)'" onmouseout="this.style.borderColor='var(--brd)';this.style.color='var(--t2)'">✏ Rename</button>
+                <button onclick="smMoveWI('${safeSec}',${wi},-1)" title="Move up" ${isFirst?'disabled style="opacity:0.3;cursor:default"':''} style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 7px;cursor:pointer;color:var(--t2);font-size:11px">↑</button>
+                <button onclick="smMoveWI('${safeSec}',${wi},1)" title="Move down" ${isLast?'disabled style="opacity:0.3;cursor:default"':''} style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:3px 7px;cursor:pointer;color:var(--t2);font-size:11px">↓</button>
+                <button onclick="smDeleteWI('${safeCode}')" title="Delete" style="background:transparent;border:1px solid #c0392b;border-radius:4px;padding:3px 7px;cursor:pointer;color:#c0392b;font-size:11px" onmouseover="this.style.background='#c0392b';this.style.color='#fff'" onmouseout="this.style.background='transparent';this.style.color='#c0392b'">🗑</button>
               </div>`:''}
-            </div>`;
+            </div>
+            ${editable?`<div id="gwi-rename-${w.code.replace(/[^a-zA-Z0-9]/g,'_')}" style="display:none;padding:8px 12px;background:color-mix(in srgb,var(--acc) 6%,var(--bg));border-bottom:1px solid var(--brd);gap:8px;align-items:center;flex-wrap:wrap">
+              <span style="font-size:12px;color:var(--t2);white-space:nowrap">New short name:</span>
+              <input id="gwi-rename-inp-${w.code.replace(/[^a-zA-Z0-9]/g,'_')}" type="text" value="${smEsc(shortName)}" style="flex:1;min-width:200px;font-size:13px;padding:5px 8px;background:var(--bg);border:1px solid var(--acc);border-radius:5px;color:var(--t0)" onkeydown="if(event.key==='Enter')smDoRenameWI('${safeCode}');if(event.key==='Escape')smHideRenameWI('${safeCode}')">
+              <span style="font-size:11px;color:var(--t2)">→ <code id="gwi-rename-preview-${w.code.replace(/[^a-zA-Z0-9]/g,'_')}" style="color:var(--acc)">${smEsc(w.name)}</code></span>
+              <button onclick="smDoRenameWI('${safeCode}')" style="background:var(--acc);border:none;border-radius:4px;padding:5px 14px;cursor:pointer;color:#fff;font-size:12px;font-weight:600">Save</button>
+              <button onclick="smHideRenameWI('${safeCode}')" style="background:transparent;border:1px solid var(--brd);border-radius:4px;padding:5px 10px;cursor:pointer;color:var(--t2);font-size:12px">Cancel</button>
+            </div>`:''}`;
           });
           html+=`</div>`;
         });

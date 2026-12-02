@@ -1556,11 +1556,37 @@ body {background:#041321;}
       let WIL_HOME={};
       function wilRebuildIndex(){WIL_ORDER=WIL_POOLS.flatMap(p=>p.terms);WIL_HOME={};WIL_POOLS.forEach(p=>p.terms.forEach(c=>WIL_HOME[c]=p.name));}
       const WIL_KEY='spc-wi-timeline-v6';
+      const WIL_FS_DOC='wiSettings/plan'; /* Firestore path — single document for all planning data */
       function wilFresh(){return Object.assign({},WIL_DEFAULTS,{t:{},x:{}})}
       let WS;
+      /* Bootstrap from localStorage so the UI is immediately usable; Firestore merge happens in wilLoadPlan() */
       try{WS=Object.assign(wilFresh(),JSON.parse(localStorage.getItem(WIL_KEY)||'{}'))}catch(e){WS=wilFresh()}
       WS.t=WS.t||{};WS.x=WS.x||{};
-      function wilSave(){try{localStorage.setItem(WIL_KEY,JSON.stringify(WS))}catch(e){}}
+      /* wilSave — writes to localStorage (always) + Firestore (admin only, fire-and-forget) */
+      function wilSave(){
+        try{localStorage.setItem(WIL_KEY,JSON.stringify(WS))}catch(e){}
+        if(canEdit()){
+          try{
+            const [col,id]=WIL_FS_DOC.split('/');
+            setDoc(doc(db(),col,id),JSON.parse(JSON.stringify(WS)))
+              .catch(e=>console.warn('wilSave Firestore',e));
+          }catch(e){console.warn('wilSave Firestore',e)}
+        }
+      }
+      /* wilLoadPlan — fetch WS from Firestore; Firestore wins over localStorage */
+      async function wilLoadPlan(){
+        try{
+          const [col,id]=WIL_FS_DOC.split('/');
+          const snap=await getDoc(doc(db(),col,id));
+          if(snap.exists()){
+            const remote=snap.data();
+            WS=Object.assign(wilFresh(),remote);
+            WS.t=WS.t||{};WS.x=WS.x||{};
+            /* update localStorage cache */
+            try{localStorage.setItem(WIL_KEY,JSON.stringify(WS))}catch(e){}
+          }
+        }catch(e){console.warn('wilLoadPlan Firestore',e);}
+      }
 
       const $w=id=>document.getElementById(id);
       const DAY=864e5;
@@ -1993,7 +2019,7 @@ body {background:#041321;}
       /* delay first render until the S2 page is actually visible / has width */
       function wilInit(){
         const pg=document.getElementById('pg-s2');
-        const doLoad=async()=>{await wilLoadTerminals();await wilLoadScopeCounts();wilRender();};
+        const doLoad=async()=>{await wilLoadPlan();await wilLoadTerminals();await wilLoadScopeCounts();wilSyncForm();wilRender()};
         if(pg.classList.contains('on')){doLoad()}
         else{const obs=new MutationObserver(()=>{if(pg.classList.contains('on')){obs.disconnect();doLoad()}});obs.observe(pg,{attributes:true,attributeFilter:['class']})}
       }

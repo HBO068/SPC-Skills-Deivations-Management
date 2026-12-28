@@ -2896,8 +2896,8 @@ body {background:#041321;}
 
     <!-- ── CLAIMS ── -->
     <div id="pg-claims" class="pg">
-      <div class="sec-hd"><h2>5D Deviations Management</h2><div class="sec-line"></div><button class="btn btn-acc btn-sm" id="claims-new-btn" onclick="openClaimModal(null)" style="display:none">+ New Deviation</button></div>
-      <div class="fbar"><input class="form-ctrl" placeholder="🔍  Search deviations…" oninput="renderClaims(this.value)" style="max-width:300px"><select class="form-ctrl" onchange="renderClaims('',this.value)" style="max-width:180px"><option value="">All status</option><option>Open</option><option>In Progress</option><option>Closed</option></select></div>
+      <div class="sec-hd"><h2>5D Deviations Management</h2><div class="sec-line"></div><button class="btn btn-out btn-sm" id="claims-rekey-btn" onclick="devRekeyPreview()" style="display:none">🔑 Update keys</button><button class="btn btn-acc btn-sm" id="claims-new-btn" onclick="openClaimModal(null)" style="display:none">+ New Deviation</button></div>
+      <div class="fbar"><input class="form-ctrl" id="cl-f-q" placeholder="🔍  Search deviations…" oninput="renderClaims()" style="max-width:300px"><select class="form-ctrl" id="cl-f-pool" onchange="clFilterPoolChange()" style="max-width:160px"><option value="">All pools</option></select><select class="form-ctrl" id="cl-f-term" onchange="renderClaims()" style="max-width:160px"><option value="">All terminals</option></select><select class="form-ctrl" id="cl-f-status" onchange="renderClaims()" style="max-width:180px"><option value="">All status</option><option>Open</option><option>In Progress</option><option>Closed</option></select></div>
       <div class="claims-list" id="claims-list"></div>
     </div>
 
@@ -4234,8 +4234,26 @@ function getCreatorInfo(){
 function d5prog(c){
   return D5_SHORT.map((d,i)=>{const idx=+(c.d5||0);const cls=i<idx?'done':i===idx?'act':'';return`<div class="d5-step ${cls}">${d}</div>`;}).join('');
 }
-function renderClaims(q='',status=''){
+function _clFillFilters(){
+  const ps=document.getElementById('cl-f-pool'),ts=document.getElementById('cl-f-term');
+  if(!ps||!ts)return;
+  const pools=[...new Set([...(ST.pools||[]),...ST.claims.map(c=>c.pool).filter(Boolean)])];
+  const curP=ps.value;
+  ps.innerHTML='<option value="">All pools</option>'+pools.map(x=>`<option${x===curP?' selected':''}>${x}</option>`).join('');
+  const curT=ts.value;
+  const terms=ps.value?[...new Set([...(POOL_TERMINALS[ps.value]||[]),...ST.claims.filter(c=>c.pool===ps.value).map(c=>c.terminal).filter(Boolean)])]
+    :[...new Set([...Object.values(POOL_TERMINALS).flat(),...ST.claims.map(c=>c.terminal).filter(Boolean)])];
+  ts.innerHTML='<option value="">All terminals</option>'+terms.map(x=>`<option${x===curT?' selected':''}>${x}</option>`).join('');
+}
+window.clFilterPoolChange=function(){const ts=document.getElementById('cl-f-term');if(ts)ts.value='';renderClaims();};
+function renderClaims(){
+  const g=id=>(document.getElementById(id)||{}).value||'';
+  _clFillFilters();
+  const q=g('cl-f-q'),status=g('cl-f-status'),fPool=g('cl-f-pool'),fTerm=g('cl-f-term');
+  const rk=document.getElementById('claims-rekey-btn');if(rk)rk.style.display=canEdit()?'':'none';
   let list=ST.claims;
+  if(fPool)list=list.filter(c=>c.pool===fPool);
+  if(fTerm)list=list.filter(c=>c.terminal===fTerm);
   if(q){const ql=q.toLowerCase();list=list.filter(c=>c.title.toLowerCase().includes(ql)||c.id.toLowerCase().includes(ql)||(c.pool||'').toLowerCase().includes(ql)||(c.vessel||'').toLowerCase().includes(ql)||(c.plannerName||'').toLowerCase().includes(ql)||(c.source||'').toLowerCase().includes(ql));}
   if(status)list=list.filter(c=>c.status===status);
   const el=document.getElementById('claims-list');
@@ -4382,41 +4400,75 @@ window.filterPlannerDD=filterPlannerDD;
 
 // ─── Deviation Reference ID generation (TERMINAL-YYMMDD-N) ───────────────────
 function _devDateParts(dateStr){
-  const d=new Date(dateStr||new Date().toISOString().slice(0,10));
-  const yy=String(d.getFullYear()).slice(-2);
-  const mm=String(d.getMonth()+1).padStart(2,'0');
-  const dd=String(d.getDate()).padStart(2,'0');
-  return {yy,mm,dd};
+  // Excel format: YY + ISO week (WEEKNUM type 21, not padded) + DD. Date-only strings parsed as UTC.
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr||'')||/^(\d{4})-(\d{2})-(\d{2})/.exec(new Date().toISOString());
+  const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  const t=new Date(d);t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));
+  const ys=new Date(Date.UTC(t.getUTCFullYear(),0,1));
+  const wk=Math.ceil((((t-ys)/86400000)+1)/7);
+  return {yy:String(t.getUTCFullYear()).slice(-2),wk:String(wk),dd:String(d.getUTCDate()).padStart(2,'0')};
 }
 function _devTermCode(terminal,pool){
-  const src=(terminal||pool||'SPC').trim().toUpperCase();
-  // Take initials of multi-word, or first 3 chars of single word
-  const words=src.split(/[\s\-_]+/).filter(Boolean);
-  if(words.length>=2) return words.map(w=>w[0]).join('').slice(0,4);
-  return src.slice(0,3);
+  return (terminal||pool||'SPC').trim().toUpperCase();
 }
 function _devKey(terminal,pool,dateStr){
-  const {yy,mm,dd}=_devDateParts(dateStr);
-  const code=_devTermCode(terminal,pool);
-  return `${code}-${yy}${mm}${dd}`;
+  const {yy,wk,dd}=_devDateParts(dateStr);
+  return `${_devTermCode(terminal,pool)}-${yy}${wk}${dd}`;
 }
-// _devCounts lives in Firestore conf, but we track locally per session for preview
-const _devCounts={};
+function _devNextN(key,exceptId){
+  let max=0;
+  ST.claims.forEach(c=>{if(c.id&&c.id!==exceptId&&c.id.startsWith(key+'-')){const n=parseInt(c.id.slice(key.length+1),10);if(n>max)max=n;}});
+  return max+1;
+}
 function genDevId(terminal,pool,dateStr){
   const key=_devKey(terminal,pool,dateStr);
-  // Count existing claims with same key prefix to avoid collision
-  const existing=ST.claims.filter(c=>c.id&&c.id.startsWith(key+'-')).length;
-  const n=((_devCounts[key]||existing))+1;
-  _devCounts[key]=n;
-  return `${key}-${n}`;
+  return `${key}-${_devNextN(key)}`;
 }
 function previewDevId(terminal,pool,dateStr){
   if(!dateStr)return '—';
   const key=_devKey(terminal,pool,dateStr);
-  const existing=ST.claims.filter(c=>c.id&&c.id.startsWith(key+'-')).length;
-  const n=((_devCounts[key]||existing))+1;
-  return `${key}-${n}`;
+  return `${key}-${_devNextN(key)}`;
 }
+// ── Re-key existing deviations to the Excel format (admin, explicit, with preview) ──
+function _devRekeyPlan(){
+  const taken={};const plan=[];
+  const sorted=[...ST.claims].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||String(a.id).localeCompare(String(b.id)));
+  // keep ids that already follow the new format
+  sorted.forEach(c=>{const k=_devKey(c.terminal,c.pool,c.date);if(c.id&&c.id.startsWith(k+'-')&&/^\d+$/.test(c.id.slice(k.length+1)))taken[c.id]=1;});
+  sorted.forEach(c=>{
+    if(!c.date)return;
+    const k=_devKey(c.terminal,c.pool,c.date);
+    if(c.id&&c.id.startsWith(k+'-')&&/^\d+$/.test(c.id.slice(k.length+1)))return;
+    let n=1;while(taken[`${k}-${n}`])n++;
+    const nid=`${k}-${n}`;taken[nid]=1;plan.push({c,oldId:c.id,newId:nid});
+  });
+  return plan;
+}
+window.devRekeyPreview=function(){
+  if(!canEdit())return toast('Admin only','error');
+  const plan=_devRekeyPlan();
+  const noDate=ST.claims.filter(c=>!c.date).length;
+  if(!plan.length)return openMo('Update keys',`<p style="font-size:13px;color:var(--t1)">All deviations already use the new key format.${noDate?` ${noDate} without a detection date were skipped.`:''}</p>`,`<button class="btn btn-out" onclick="closeMo()">Close</button>`);
+  openMo('Update keys — preview',`<p style="font-size:12px;color:var(--t2);margin:0 0 10px">Key = TERMINAL-YY+WEEK+DAY-n, built from each deviation's date of detection. All data of each deviation is kept; only its key changes.${noDate?` ${noDate} without a detection date are skipped.`:''}</p>
+  <div style="max-height:320px;overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse">${plan.map(x=>`<tr style="border-bottom:1px solid var(--brd)"><td style="padding:5px 6px;color:var(--t2)">${x.oldId}</td><td style="padding:5px 6px">→</td><td style="padding:5px 6px;font-family:monospace;color:var(--acc);font-weight:700">${x.newId}</td><td style="padding:5px 6px;color:var(--t3)">${x.c.date}</td></tr>`).join('')}</table></div>`,
+  `<button class="btn btn-out" onclick="closeMo()">Cancel</button><button class="btn btn-acc" onclick="devRekeyApply()">Update ${plan.length} key${plan.length>1?'s':''}</button>`);
+};
+window.devRekeyApply=async function(){
+  if(!canEdit())return toast('Admin only','error');
+  const plan=_devRekeyPlan();let done=0;
+  for(const x of plan){
+    const old=x.c;const nobj={...old,id:x.newId,legacyId:old._fid||old.id};delete nobj._fid;
+    try{
+      await fsSet(COL.claims,nobj);          // new document first
+      await fsDel(COL.claims,old);           // then remove the old one
+      const i=ST.claims.findIndex(y=>y===old);if(i>=0)ST.claims[i]=nobj;
+      done++;
+    }catch(e){console.warn('rekey failed',x.oldId,e);}
+  }
+  lsSet('spc_claims',ST.claims);
+  closeMo();renderClaims();refreshDash();
+  toast(done===plan.length?`${done} keys updated`:`${done}/${plan.length} updated — check connection and retry`,done===plan.length?undefined:'error');
+};
 window.updateDevIdPreview=function(){
   const el=document.getElementById('dev-id-preview');if(!el)return;
   const date=document.getElementById('cl-date')?.value||new Date().toISOString().slice(0,10);
@@ -4452,7 +4504,7 @@ function openClaimModal(id){
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--t1)"><input type="radio" name="cl-source" value="External"${(!c||c.source==='External'||!c.source)?' checked':''} style="accent-color:var(--acc)"> External (Terminal)</label>
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--t1)"><input type="radio" name="cl-source" value="Internal"${c?.source==='Internal'?' checked':''} style="accent-color:var(--acc)"> Internal (SPC)</label>
       </div></div>
-      <div class="form-g"><label class="form-lbl">Date</label><input class="form-ctrl" id="cl-date" type="date" value="${initDate}" oninput="updateDevIdPreview()"></div>
+      <div class="form-g"><label class="form-lbl">Date of Detection</label><input class="form-ctrl" id="cl-date" type="date" value="${initDate}" oninput="updateDevIdPreview()"></div>
     </div>
     <div class="form-g"><label class="form-lbl">Title / Problem Description</label><input class="form-ctrl" id="cl-title" value="${c?.title||''}" placeholder="Brief, factual description of the deviation"></div>
     <div class="form-row">
@@ -4513,7 +4565,7 @@ async function saveClaim(id){
   const termEl=document.getElementById('cl-terminal');
   const dateVal=document.getElementById('cl-date').value;
   const termVal=termEl?termEl.value:'';
-  // Generate reference ID: TERMINAL-YYMMDD-N (only for new deviations)
+  // Generate reference ID: TERMINAL-YY+WEEK+DD-N from the date of detection (only for new deviations)
   const newId=id||genDevId(termVal,pool,dateVal);
   const obj={
     id:newId,
@@ -4553,6 +4605,10 @@ async function saveClaim(id){
   if(id){const i=ST.claims.findIndex(x=>x.id===id);if(i>=0)ST.claims[i]=obj;}else{ST.claims.push(obj);}
   await saveItem(COL.claims, obj,'claims');closeMo();renderClaims();refreshDash();
   toast(obj.repeated?'⚠️ Deviation saved — marked as Repeated (same WI at this terminal)':'Deviation saved');
+}
+function devDue(c,days){
+  if(!c.date)return '—';
+  const d=new Date(c.date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);
 }
 // ─── current detail claim id ──────────────────────────────
 let _detId=null;
@@ -4772,7 +4828,7 @@ function renderTabD3(c){
     <div class="d-tab-hd">
       <div>
         <h3 style="margin:0 0 4px;font-size:15px">D3 · Investigate — 5-Why Analysis</h3>
-        <p style="margin:0;font-size:12px;color:var(--t2)">Complete the 5-Why chain to identify the root cause. Deadline: ≤96h from deviation date.</p>
+        <p style="margin:0;font-size:12px;color:var(--t2)">Complete the 5-Why chain to identify the root cause. Detected: ${c.date||'—'} · <strong>D3 due: ${devDue(c,3)}</strong></p>
       </div>
       ${statusBadge}
     </div>
@@ -4904,7 +4960,7 @@ function renderTabD4(c){
     <div class="d-tab-hd">
       <div>
         <h3 style="margin:0 0 4px;font-size:15px">D4 · Correct &amp; Respond</h3>
-        <p style="margin:0;font-size:12px;color:var(--t2)">Implement corrective &amp; preventive actions. Deadline: ≤1 week from deviation date.</p>
+        <p style="margin:0;font-size:12px;color:var(--t2)">Implement corrective &amp; preventive actions. Detected: ${c.date||'—'} · <strong>D4 due: ${devDue(c,4)}</strong></p>
       </div>
     </div>
 
@@ -4989,10 +5045,10 @@ async function saveD4(id){
 // ─────────────── D5 Verify & Close ─────────────────────────
 function renderTabD5(c){
   const d5=c.d5data||{};
-  const canEdit=window.canEdit()||(ST.people||[]).some(p=>p.active!==false&&['Manager','Planning Capabilities Lead'].includes(p.role)&&(p.id===(auth?.currentUser?.uid)||p.email===(auth?.currentUser?.email)));
+  const canClose=window.canEdit()||(ST.people||[]).some(p=>p.active!==false&&['Manager','Planning Capabilities Lead'].includes(p.role)&&(p.id===(auth?.currentUser?.uid)||p.email===(auth?.currentUser?.email)));
   const statusOpts=['Not Started','In Progress','Completed'];
   const resOpts=['Open','Verified','Closed'];
-  if(!canEdit()){
+  if(!canClose){
     return `<div class="d-tab-wrap">
       <div class="d-tab-hd"><div><h3 style="margin:0 0 4px;font-size:15px">D5 · Verify &amp; Close</h3><p style="margin:0;font-size:12px;color:var(--t2)">Admin only.</p></div></div>
       <div style="margin-top:18px;padding:14px;background:rgba(100,120,160,.08);border-radius:8px;font-size:13px;color:var(--t2)">
@@ -5011,7 +5067,7 @@ function renderTabD5(c){
     <div class="d-tab-hd">
       <div>
         <h3 style="margin:0 0 4px;font-size:15px">D5 · Verify &amp; Close</h3>
-        <p style="margin:0;font-size:12px;color:var(--t2)">Confirm corrective actions are effective and close the deviation. Admin / Management only.</p>
+        <p style="margin:0;font-size:12px;color:var(--t2)">Confirm corrective actions are effective and close the deviation. Admin / Management only. Detected: ${c.date||'—'} · <strong>D5 due: ${devDue(c,15)}</strong></p>
       </div>
       ${c.status==='Closed'?'<span class="bd bd-go">Closed</span>':'<span class="bd bd-stop">Open</span>'}
     </div>
@@ -5877,8 +5933,7 @@ function _inPeriod(etbStr,period){
 
 // For a deviation, get its "anchor date" = ETB of its vessel call, else registration date
 function _devAnchorDate(c){
-  const vc=(ST.vesselCalls||[]).find(v=>v.vesselVisit===c.vesselVisit&&v.terminal===c.terminal);
-  return vc?vc.etb:(c.date||null);
+  return c.date||null; // date of detection only (not creation date, not vessel ETB)
 }
 
 function renderDevDash(){
@@ -5902,7 +5957,7 @@ function renderDevDash(){
 
   // On-Time Closure: closed within 1 week (7 days) from deviation date
   const onTime=closed.filter(c=>{
-    const d5ts=c.d5obj?.completion||c.closedDate||null;
+    const d5ts=c.d5data?.pc_date||c.d5obj?.completion||c.closedDate||null;
     if(!d5ts||!c.date)return false;
     const diff=(new Date(d5ts)-new Date(c.date))/(1000*60*60*24);
     return diff<=7;

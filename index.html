@@ -963,9 +963,6 @@ body {background:#041321;}
     <div class="sb-a" onclick="nav('conf')" data-p="conf"><span class="ico"><svg class="oe-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20 6v6c0 5-3.4 8-8 10-4.6-2-8-5-8-10V6l8-4Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span><span class="lbl">Process Confirmation</span></div>
     <div class="sb-a" onclick="nav('claims')" data-p="claims"><span class="ico"><svg class="oe-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M8 11l2 2 4-5"/></svg></span><span class="lbl">5D Deviations</span></div>
 
-    <div class="sb-grp-lbl">Claims Management</div>
-    <div class="sb-a" onclick="nav('claims-reg')" data-p="claims-reg"><span class="ico"><svg class="oe-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M8 13h8M8 16h5"/></svg></span><span class="lbl">Claims Registry</span></div>
-
     <div class="sb-grp-lbl">Analytics</div>
     <div class="sb-a" onclick="nav('std-dash')" data-p="std-dash"><span class="ico"><svg class="oe-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg></span><span class="lbl">Standardization Dashboard</span></div>
     <div class="sb-a" onclick="nav('dev-dash')" data-p="dev-dash"><span class="ico"><svg class="oe-nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 16l4-5 4 2 5-7"/><circle cx="19" cy="6" r="1.5"/></svg></span><span class="lbl">Deviations Analytics</span></div>
@@ -2897,7 +2894,7 @@ body {background:#041321;}
     <!-- ── CLAIMS ── -->
     <div id="pg-claims" class="pg">
       <div class="sec-hd"><h2>5D Deviations Management</h2><div class="sec-line"></div><button class="btn btn-out btn-sm" id="claims-rekey-btn" onclick="devRekeyPreview()" style="display:none">🔑 Update keys</button><button class="btn btn-acc btn-sm" id="claims-new-btn" onclick="openClaimModal(null)" style="display:none">+ New Deviation</button></div>
-      <div class="fbar"><input class="form-ctrl" id="cl-f-q" placeholder="🔍  Search deviations…" oninput="renderClaims()" style="max-width:300px"><select class="form-ctrl" id="cl-f-pool" onchange="clFilterPoolChange()" style="max-width:160px"><option value="">All pools</option></select><select class="form-ctrl" id="cl-f-term" onchange="renderClaims()" style="max-width:160px"><option value="">All terminals</option></select><select class="form-ctrl" id="cl-f-status" onchange="renderClaims()" style="max-width:180px"><option value="">All status</option><option>Open</option><option>In Progress</option><option>Closed</option></select></div>
+      <div class="fbar"><input class="form-ctrl" id="cl-f-q" placeholder="🔍  Search deviations…" oninput="renderClaims()" style="max-width:300px"><select class="form-ctrl" id="cl-f-pool" onchange="clFilterPoolChange()" style="max-width:160px"><option value="">All pools</option></select><select class="form-ctrl" id="cl-f-term" onchange="renderClaims()" style="max-width:160px"><option value="">All terminals</option></select><select class="form-ctrl" id="cl-f-year" onchange="renderClaims()" style="max-width:130px"><option value="">All years</option></select><select class="form-ctrl" id="cl-f-status" onchange="renderClaims()" style="max-width:180px"><option value="">All status</option><option>Open</option><option>In Progress</option><option>Closed</option></select></div>
       <div class="claims-list" id="claims-list"></div>
     </div>
 
@@ -2930,64 +2927,6 @@ body {background:#041321;}
       <button class="back-btn" onclick="nav('claims')">← Deviations</button>
       <div id="claim-detail-content"></div>
     </div>
-
-    <!-- ── CLAIMS REGISTRY (Claims Management) ── -->
-    <style>
-      #pg-claims-reg{--page-accent:#f2b441}
-      #pg-claims-reg tbody tr{cursor:pointer;transition:background .12s}
-      #pg-claims-reg tbody tr:hover{background:var(--acc-d)}
-      #pg-claims-reg tbody td{vertical-align:top}
-      .cr-mono{font-family:var(--mono,ui-monospace,monospace);font-size:12px;font-weight:700;color:var(--acc);white-space:nowrap}
-      .cr-term{font-weight:700;color:var(--t0);letter-spacing:.03em}
-      .cr-sub{font-size:10.5px;color:var(--t3);margin-top:2px}
-      .cr-desc{max-width:380px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--t1);font-size:12.5px}
-      .cr-sq{display:inline-flex;align-items:center;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700;white-space:nowrap}
-      .cr-over{font-size:10px;font-weight:700;color:var(--stop);margin-top:3px;white-space:nowrap}
-      .cr-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;font-size:12px;color:var(--t2);border-top:1px solid var(--brd)}
-      .cr-sqrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-      .cr-sqbtn{border:1px solid var(--brd2);background:transparent;color:var(--t1);padding:5px 12px;border-radius:16px;font-size:12px;cursor:pointer;font-family:inherit}
-      .cr-sqbtn:hover{border-color:var(--c);color:var(--c)}
-      .cr-sqbtn.on{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:var(--c);color:var(--c);font-weight:700}
-      .cr-idbox{display:flex;align-items:center;gap:8px;margin:2px 0 12px;padding:6px 10px;border-radius:7px;background:rgba(66,176,213,.08);border:1px solid rgba(66,176,213,.2);font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
-      .cr-idbox .cr-mono{font-size:13px;text-transform:none;letter-spacing:.04em}
-      .cr-dls{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-      .cr-dl{display:flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:7px;border:1px solid var(--brd2);background:var(--s2);font-size:11px;color:var(--t3)}
-      .cr-dl b{font-size:12px;color:var(--t0)}
-      .cr-dl.over{border-color:var(--stop)}
-      .cr-dl.over b,.cr-dl em{color:var(--stop);font-style:normal;font-weight:700}
-      .cr-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
-      .cr-ph{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--brd2);background:var(--s2)}
-      .cr-ph img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
-      .cr-ph button{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:11px;line-height:1;cursor:pointer}
-      .cr-ph-add{aspect-ratio:1;border-radius:8px;border:1.5px dashed var(--brd2);background:transparent;color:var(--t2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;cursor:pointer;font-family:inherit}
-      .cr-ph-add:hover{border-color:var(--acc);color:var(--acc)}
-      .cr-err{display:none;margin-top:10px;padding:8px 12px;border-radius:8px;border:1px solid var(--stop);color:var(--stop);font-size:12px}
-      .cr-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-bottom:14px}
-      .cr-kv .k{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin-bottom:3px}
-      .cr-kv .v{font-size:13px;color:var(--t0);word-break:break-word}
-      .cr-hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-      .cr-hist li{font-size:12px;color:var(--t1);padding:6px 10px;border-radius:7px;background:var(--s2);border:1px solid var(--brd)}
-      .cr-hist li span{color:var(--t3);font-size:11px;margin-right:6px}
-      @media(max-width:640px){.cr-kv{grid-template-columns:1fr}}
-    </style>
-    <div id="pg-claims-reg" class="pg">
-      <div class="sec-hd"><h2>Claims Registry</h2><div class="sec-line"></div><span class="bd bd-acc" id="cr-count">—</span><button class="btn btn-acc btn-sm" id="cr-new-btn" onclick="crOpenForm(null)" style="display:none">+ New Claim</button></div>
-      <div class="fbar">
-        <input class="form-ctrl" id="cr-f-s" placeholder="🔍  Claim ID, vessel, description…" oninput="crFilterChanged()" style="max-width:300px">
-        <select class="form-ctrl" id="cr-f-t" onchange="crFilterChanged()" style="max-width:170px"><option value="">All terminals</option></select>
-        <select class="form-ctrl" id="cr-f-st" onchange="crFilterChanged()" style="max-width:160px"><option value="">All status</option><option>Open</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select>
-        <select class="form-ctrl" id="cr-f-sq" onchange="crFilterChanged()" style="max-width:170px"><option value="">All SQDCPI</option><option>Safety</option><option>Quality</option><option>Delivery</option><option>Cost</option><option>People</option><option>Improvement</option></select>
-        <select class="form-ctrl" id="cr-f-yr" onchange="crFilterChanged()" style="max-width:130px"><option value="">All years</option></select>
-      </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th>Claim ID</th><th>Terminal</th><th>Vessel</th><th>Description</th><th>Category</th><th>Claim date</th><th>Status</th></tr></thead>
-          <tbody id="cr-tbody"></tbody>
-        </table>
-        <div class="cr-pager" id="cr-pg" style="display:none"></div>
-      </div>
-    </div>
-
 
     <!-- ── PEOPLE ── -->
     <div id="pg-people" class="pg">
@@ -3265,7 +3204,7 @@ function save(){
 // ═══════════════════════════════════════════════════════════
 //  NAVIGATION
 // ═══════════════════════════════════════════════════════════
-const TITLES={dash:'Command Center',factory:'Standardization Factory',soc:'Span of Control',s2:'S2 · Standards Library',s3:'S3 · Informing',s4:'S4 · Performance',s5:'S5 · Training & Skills',wi:'SOPs & Work Instructions',conf:'Process Confirmation',claims:'5D Deviations',people:'People Management','claim-detail':'Deviation Detail','claims-reg':'Claims Registry','std-dash':'Standardization Dashboard','dev-dash':'Deviations Analytics',roles:'User Roles'};
+const TITLES={dash:'Command Center',factory:'Standardization Factory',soc:'Span of Control',s2:'S2 · Standards Library',s3:'S3 · Informing',s4:'S4 · Performance',s5:'S5 · Training & Skills',wi:'SOPs & Work Instructions',conf:'Process Confirmation',claims:'5D Deviations',people:'People Management','claim-detail':'Deviation Detail','std-dash':'Standardization Dashboard','dev-dash':'Deviations Analytics',roles:'User Roles'};
 function nav(p){
   document.querySelectorAll('.pg').forEach(el=>el.classList.remove('on'));
   document.querySelectorAll('.sb-a').forEach(el=>el.classList.remove('on'));
@@ -3279,7 +3218,6 @@ function nav(p){
   if(p==='wi')renderWI();
   if(p==='conf')renderConf();
   if(p==='claims')renderClaims();
-  if(p==='claims-reg')renderClaimsReg();
   if(p==='people')renderPeople();
   if(p==='dash')refreshDash();
   if(p==='s2')renderStation('s2');
@@ -4240,6 +4178,9 @@ function _clFillFilters(){
   const pools=[...new Set([...(ST.pools||[]),...ST.claims.map(c=>c.pool).filter(Boolean)])];
   const curP=ps.value;
   ps.innerHTML='<option value="">All pools</option>'+pools.map(x=>`<option${x===curP?' selected':''}>${x}</option>`).join('');
+  const ys=document.getElementById('cl-f-year');
+  if(ys){const cy=ys.value;const yrs=[...new Set(ST.claims.map(c=>(c.date||'').slice(0,4)).filter(Boolean))].sort().reverse();
+    ys.innerHTML='<option value="">All years</option>'+yrs.map(y=>`<option${y===cy?' selected':''}>${y}</option>`).join('');}
   const curT=ts.value;
   const terms=ps.value?[...new Set([...(POOL_TERMINALS[ps.value]||[]),...ST.claims.filter(c=>c.pool===ps.value).map(c=>c.terminal).filter(Boolean)])]
     :[...new Set([...Object.values(POOL_TERMINALS).flat(),...ST.claims.map(c=>c.terminal).filter(Boolean)])];
@@ -4249,9 +4190,10 @@ window.clFilterPoolChange=function(){const ts=document.getElementById('cl-f-term
 function renderClaims(){
   const g=id=>(document.getElementById(id)||{}).value||'';
   _clFillFilters();
-  const q=g('cl-f-q'),status=g('cl-f-status'),fPool=g('cl-f-pool'),fTerm=g('cl-f-term');
+  const q=g('cl-f-q'),status=g('cl-f-status'),fPool=g('cl-f-pool'),fTerm=g('cl-f-term'),fYear=g('cl-f-year');
   const rk=document.getElementById('claims-rekey-btn');if(rk)rk.style.display=canEdit()?'':'none';
   let list=ST.claims;
+  if(fYear)list=list.filter(c=>(c.date||'').startsWith(fYear));
   if(fPool)list=list.filter(c=>c.pool===fPool);
   if(fTerm)list=list.filter(c=>c.terminal===fTerm);
   if(q){const ql=q.toLowerCase();list=list.filter(c=>c.title.toLowerCase().includes(ql)||c.id.toLowerCase().includes(ql)||(c.pool||'').toLowerCase().includes(ql)||(c.vessel||'').toLowerCase().includes(ql)||(c.plannerName||'').toLowerCase().includes(ql)||(c.source||'').toLowerCase().includes(ql));}
@@ -4280,6 +4222,7 @@ function renderClaims(){
             ${c.plannerName?`<span style="color:var(--brd2)">·</span><span>👤 ${c.plannerName}</span>`:''}
             ${imgCount?`<span style="color:var(--brd2)">·</span><span>🖼 ${imgCount} img</span>`:''}
           </div>
+          ${c.date?`<div class="cr-meta" style="margin-top:4px;color:var(--t3)"><span>D3 due ${devDue(c,3)}</span><span style="color:var(--brd2)">·</span><span>D4 due ${devDue(c,4)}</span><span style="color:var(--brd2)">·</span><span>D5 due ${devDue(c,15)}</span></div>`:''}
         </div>
       </div>
       <div class="cr-right">
@@ -5237,352 +5180,6 @@ async function deleteClaim(id){
 }
 
 // ═══════════════════════════════════════════════════════════
-//  CLAIMS REGISTRY  (Claims Management)
-//  Firestore collection: claimsRegistry/{claim_id}
-//  Everything is read from / written to Firestore — nothing is
-//  seeded, cached in localStorage or embedded in this file.
-//  Admin creates / edits / deletes. Any signed-in user can read.
-// ═══════════════════════════════════════════════════════════
-const CR_COL='claimsRegistry';
-const CR_STATUSES=['Open','In Progress','Resolved','Closed'];
-const CR_SQ=['Safety','Quality','Delivery','Cost','People','Improvement'];
-const CR_SQ_COLOR={Safety:'#ff5a5a',Quality:'#3b9eff',Delivery:'#f5a623',Cost:'#2fbf71',People:'#a47dff',Improvement:'#16b5a8'};
-const CR_BADGE={'Open':'bd-stop','In Progress':'bd-hold','Resolved':'bd-acc','Closed':'bd-go'};
-/* used only if the wiTerminals collection cannot be read */
-const CR_FALLBACK_TERMS=['SEGOT','JOAQJ','MAMED','EGPSD','BHBAH','MAPTM','OMSLL','DKAAR','ITVAD','HRRJK','NGAPP','NGONN','LRMLW'];
-const CR_PER=20;
-const CR_MAX_PHOTO_CHARS=700000; /* keeps the claim document safely under Firestore's 1 MiB limit */
-const CR={claims:[],terms:[],page:0,sq:'',photos:[],editing:null};
-
-const crEsc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const crEl=id=>document.getElementById(id);
-
-/* ── date helpers ── */
-function crAddDays(dateStr,n){const d=new Date(dateStr);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
-function crWeek(dateStr){const d=new Date(dateStr);const s=new Date(d.getFullYear(),0,1);return Math.ceil(((d-s)/86400000+s.getDay()+1)/7);}
-function crFmt(s){if(!s)return '—';const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
-function crFmtDT(s){if(!s)return '—';const d=new Date(s);return isNaN(d)?'—':d.toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
-function crNowLocal(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);}
-function crTodayStr(){return crNowLocal().slice(0,10);}
-function crOver(due,c){return !!due&&!['Resolved','Closed'].includes(c.status)&&due<crTodayStr();}
-
-/* ── claim ID: TERMINAL-YYWWDD-n  (permanent once created) ── */
-function crKey(term,dateStr){
-  const d=new Date(dateStr);
-  return `${term}-${String(d.getFullYear()).slice(-2)}${String(crWeek(dateStr)).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-}
-function crNextId(term,dateStr){
-  const key=crKey(term,dateStr);let n=0;
-  CR.claims.forEach(c=>{
-    if(c.claim_id&&c.claim_id.startsWith(key+'-')){
-      const k=parseInt(c.claim_id.slice(key.length+1),10);
-      if(k>n)n=k;
-    }
-  });
-  return `${key}-${n+1}`;
-}
-
-/* ── load from Firestore ── */
-async function crLoadTerminals(){
-  try{
-    const snap=await getDocs(collection(db,'wiTerminals'));
-    const list=snap.docs.map(d=>({code:d.id,pool:d.data().pool||''}));
-    if(list.length){CR.terms=list.sort((a,b)=>a.code.localeCompare(b.code));return;}
-  }catch(e){console.warn('crLoadTerminals',e);}
-  CR.terms=CR_FALLBACK_TERMS.map(code=>({code,pool:Object.keys(POOL_TERMINALS).find(p=>POOL_TERMINALS[p].includes(code))||''}));
-}
-async function crLoad(){
-  const [snap]=await Promise.all([getDocs(collection(db,CR_COL)),crLoadTerminals()]);
-  CR.claims=snap.docs.map(d=>({...d.data(),_fid:d.id}));
-  CR.claims.sort((a,b)=>String(b.claim_date||'').localeCompare(String(a.claim_date||''))||String(b.claim_id||'').localeCompare(String(a.claim_id||''),undefined,{numeric:true}));
-}
-function crPoolOf(term){const t=CR.terms.find(x=>x.code===term);return t?t.pool:'';}
-
-/* ── registry page ── */
-async function renderClaimsReg(){
-  const tb=crEl('cr-tbody');if(!tb)return;
-  tb.innerHTML=`<tr><td colspan="7" style="padding:28px;text-align:center;color:var(--t3)">Loading claims from the database…</td></tr>`;
-  try{await crLoad();}
-  catch(e){
-    console.error('crLoad',e);
-    tb.innerHTML=`<tr><td colspan="7" style="padding:28px;text-align:center;color:var(--stop)">⚠ Could not load claims — ${crEsc(e.message||e)}</td></tr>`;
-    return;
-  }
-  crFillFilters();
-  CR.page=0;
-  crRenderList();
-}
-function crFillFilters(){
-  const t=crEl('cr-f-t'),y=crEl('cr-f-yr');
-  const tv=t.value,yv=y.value;
-  const terms=[...new Set([...CR.terms.map(x=>x.code),...CR.claims.map(c=>c.terminal).filter(Boolean)])].sort();
-  t.innerHTML=`<option value="">All terminals</option>`+terms.map(x=>`<option${x===tv?' selected':''}>${crEsc(x)}</option>`).join('');
-  const years=[...new Set(CR.claims.map(c=>c.year).filter(Boolean))].sort((a,b)=>b-a);
-  y.innerHTML=`<option value="">All years</option>`+years.map(x=>`<option${String(x)===yv?' selected':''}>${x}</option>`).join('');
-}
-function crFilterChanged(){CR.page=0;crRenderList();}
-function crSqBadge(s){
-  if(!s)return '<span style="color:var(--t3)">—</span>';
-  const c=CR_SQ_COLOR[s]||'#888';
-  return `<span class="cr-sq" style="color:${c};background:color-mix(in srgb,${c} 16%,transparent)">${crEsc(s)}</span>`;
-}
-function crRenderList(){
-  const q=(crEl('cr-f-s').value||'').toLowerCase();
-  const ft=crEl('cr-f-t').value,fs=crEl('cr-f-st').value,fq=crEl('cr-f-sq').value,fy=crEl('cr-f-yr').value;
-  const list=CR.claims.filter(c=>{
-    if(ft&&c.terminal!==ft)return false;
-    if(fs&&c.status!==fs)return false;
-    if(fq&&c.sqdcpi!==fq)return false;
-    if(fy&&String(c.year)!==fy)return false;
-    if(q&&![c.claim_id,c.description,c.vessel_name,c.vessel_visit,c.terminal].some(v=>String(v||'').toLowerCase().includes(q)))return false;
-    return true;
-  });
-  crEl('cr-count').textContent=`${list.length} claim${list.length===1?'':'s'}`;
-  const pages=Math.max(1,Math.ceil(list.length/CR_PER));
-  if(CR.page>=pages)CR.page=pages-1;
-  const slice=list.slice(CR.page*CR_PER,(CR.page+1)*CR_PER);
-  const tb=crEl('cr-tbody');
-  if(!slice.length){
-    tb.innerHTML=`<tr><td colspan="7" style="padding:36px;text-align:center;color:var(--t3)">${CR.claims.length?'No claims match these filters.':'No claims registered yet.'+(canEdit()?' Use “+ New Claim” to register the first one.':'')}</td></tr>`;
-  }else{
-    tb.innerHTML=slice.map(c=>{
-      const over=crOver(c.d3_due,c);
-      return `<tr data-id="${crEsc(c.claim_id)}" onclick="crOpenDetail(this.dataset.id)">
-        <td><span class="cr-mono">${crEsc(c.claim_id)}</span></td>
-        <td><span class="cr-term">${crEsc(c.terminal)}</span></td>
-        <td><div style="font-weight:600;color:var(--t0)">${crEsc(c.vessel_name)||'—'}</div><div class="cr-sub">${crEsc(c.vessel_visit)}</div></td>
-        <td><div class="cr-desc">${crEsc(c.description)}</div></td>
-        <td>${crSqBadge(c.sqdcpi)}</td>
-        <td style="white-space:nowrap;font-size:12px;color:var(--t1)">${crFmt(c.claim_date)}<div class="cr-sub">W${crEsc(c.week)}</div></td>
-        <td><span class="bd ${CR_BADGE[c.status]||'bd-acc'}">${crEsc(c.status||'Open')}</span>${over?'<div class="cr-over">⚠ D3 overdue</div>':''}</td>
-      </tr>`;
-    }).join('');
-  }
-  const pg=crEl('cr-pg');
-  if(list.length>CR_PER){
-    pg.style.display='flex';
-    pg.innerHTML=`<span>Showing ${CR.page*CR_PER+1}–${Math.min((CR.page+1)*CR_PER,list.length)} of ${list.length}</span>
-      <span style="display:flex;gap:6px"><button class="btn btn-out btn-sm" onclick="crPage(-1)" ${CR.page===0?'disabled':''}>‹ Prev</button><button class="btn btn-out btn-sm" onclick="crPage(1)" ${CR.page+1>=pages?'disabled':''}>Next ›</button></span>`;
-  }else{pg.style.display='none';pg.innerHTML='';}
-}
-function crPage(d){CR.page+=d;crRenderList();}
-
-/* ── claim detail (read-only view; admin gets Edit / Delete) ── */
-function crOpenDetail(id){
-  const c=CR.claims.find(x=>x.claim_id===id);if(!c)return;
-  const dl=(label,due)=>{const o=crOver(due,c);return `<div class="cr-dl${o?' over':''}"><span>${label}</span><b>${crFmt(due)}</b>${o?'<em>Overdue</em>':''}</div>`;};
-  const photos=(c.photos||[]).length
-    ?`<div class="cr-photos">${c.photos.map(p=>`<div class="cr-ph"><img src="${p.data}" alt="${crEsc(p.name)}" onclick="openLightbox(this.src)"></div>`).join('')}</div>`
-    :`<div style="font-size:12px;color:var(--t3)">No photos attached.</div>`;
-  const hist=(c.history||[]).length
-    ?`<ul class="cr-hist">${[...c.history].reverse().map(h=>`<li><span>${crFmtDT(h.at)}</span><b>${crEsc(h.action)}</b> · ${crEsc(h.by)}${h.note?' — '+crEsc(h.note):''}</li>`).join('')}</ul>`
-    :`<div style="font-size:12px;color:var(--t3)">No history.</div>`;
-  const e=crEsc(c.claim_id);
-  const foot=canEdit()
-    ?`<button class="btn btn-out" onclick="closeMo()">Close</button><button class="btn btn-out" style="color:var(--stop);border-color:var(--stop)" data-id="${e}" onclick="crConfirmDelete(this.dataset.id)">Delete</button><button class="btn btn-acc" data-id="${e}" onclick="crOpenForm(this.dataset.id)">Edit</button>`
-    :`<button class="btn btn-out" onclick="closeMo()">Close</button>`;
-  openMo(`Claim ${c.claim_id}`,`
-    <div class="cr-kv">
-      <div><div class="k">Terminal</div><div class="v">${crEsc(c.terminal)}${c.pool?` <span style="color:var(--t3)">· ${crEsc(c.pool)}</span>`:''}</div></div>
-      <div><div class="k">Status</div><div class="v"><span class="bd ${CR_BADGE[c.status]||'bd-acc'}">${crEsc(c.status||'Open')}</span></div></div>
-      <div><div class="k">Claim date</div><div class="v">${crFmtDT(c.claim_date)} <span style="color:var(--t3)">· W${crEsc(c.week)}</span></div></div>
-      <div><div class="k">Category</div><div class="v">${crSqBadge(c.sqdcpi)}</div></div>
-      <div><div class="k">Vessel</div><div class="v">${crEsc(c.vessel_name)||'—'}</div></div>
-      <div><div class="k">Vessel visit</div><div class="v">${crEsc(c.vessel_visit)||'—'}</div></div>
-    </div>
-    <div class="k" style="font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin-bottom:3px">Description</div>
-    <div style="font-size:13px;color:var(--t0);white-space:pre-wrap;word-break:break-word;margin-bottom:14px">${crEsc(c.description)}</div>
-    <div class="cr-dls">${dl('D3 due',c.d3_due)}${dl('D4 due',c.d4_due)}${dl('D5 due',c.d5_due)}</div>
-    <div class="k" style="font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin-bottom:6px">Photos</div>
-    <div style="margin-bottom:14px">${photos}</div>
-    <div class="k" style="font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin-bottom:6px">Registered by</div>
-    <div style="font-size:12px;color:var(--t1);margin-bottom:14px">${crEsc(c.created_by_name||c.created_by||'—')} · ${crFmtDT(c.created_at)}</div>
-    <div class="k" style="font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);margin-bottom:6px">History</div>
-    ${hist}`,foot);
-}
-
-/* ── new / edit form ── */
-function crTermOptions(selected){
-  const codes=[...new Set([...CR.terms.map(t=>t.code),...(selected?[selected]:[])])].sort();
-  return codes.map(t=>`<option${t===selected?' selected':''}>${crEsc(t)}</option>`).join('');
-}
-function crSqHtml(){return CR_SQ.map(s=>`<button type="button" class="cr-sqbtn${CR.sq===s?' on':''}" style="--c:${CR_SQ_COLOR[s]}" onclick="crSqPick('${s}')">${s}</button>`).join('');}
-function crSqPick(v){CR.sq=CR.sq===v?'':v;crEl('cr-sq').innerHTML=crSqHtml();}
-function crPhotosHtml(){
-  return CR.photos.map((p,i)=>`<div class="cr-ph"><img src="${p.data}" alt="${crEsc(p.name)}" onclick="openLightbox(this.src)"><button type="button" title="Remove" onclick="crRemovePhoto(${i})">✕</button></div>`).join('')
-    +`<button type="button" class="cr-ph-add" onclick="crEl('cr-file').click()"><span style="font-size:20px">📷</span><span>Add photo</span></button>`;
-}
-function crRefreshPhotos(){
-  const g=crEl('cr-photos');if(g)g.innerHTML=crPhotosHtml();
-  const n=crEl('cr-photo-size');
-  if(n){const used=CR.photos.reduce((a,p)=>a+p.data.length,0);n.textContent=`${Math.round(used/1024)} KB of ${Math.round(CR_MAX_PHOTO_CHARS/1024)} KB used`;}
-}
-function crRemovePhoto(i){CR.photos.splice(i,1);crRefreshPhotos();}
-function crCompress(file){
-  return new Promise((resolve,reject)=>{
-    const r=new FileReader();
-    r.onerror=reject;
-    r.onload=()=>{
-      const img=new Image();
-      img.onerror=reject;
-      img.onload=()=>{
-        const M=1280,s=Math.min(1,M/Math.max(img.width,img.height));
-        const cv=document.createElement('canvas');
-        cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);
-        cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-        resolve(cv.toDataURL('image/jpeg',0.72));
-      };
-      img.src=r.result;
-    };
-    r.readAsDataURL(file);
-  });
-}
-async function crAddPhotos(inp){
-  const files=Array.from(inp.files||[]).filter(f=>f.type.startsWith('image/'));
-  inp.value='';
-  for(const f of files){
-    try{
-      const data=await crCompress(f);
-      const used=CR.photos.reduce((a,p)=>a+p.data.length,0);
-      if(used+data.length>CR_MAX_PHOTO_CHARS){toast('Photo limit reached — remove a photo first','error');break;}
-      CR.photos.push({name:f.name,data,by:(auth.currentUser&&auth.currentUser.email)||'',at:new Date().toISOString()});
-    }catch(e){toast('Could not read '+f.name,'error');}
-  }
-  crRefreshPhotos();
-}
-function crFormUpdate(){
-  const term=crEl('cr-term').value,date=crEl('cr-date').value;
-  const idv=crEl('cr-id-val'),dls=crEl('cr-dls');
-  if(CR.editing){idv.textContent=CR.editing;}
-  else{idv.textContent=(term&&date)?crNextId(term,date):'— select terminal and date —';}
-  if(date){
-    const b=date.slice(0,10);
-    dls.innerHTML=`<div class="cr-dl"><span>D3 due</span><b>${crFmt(crAddDays(b,3))}</b></div><div class="cr-dl"><span>D4 due</span><b>${crFmt(crAddDays(b,4))}</b></div><div class="cr-dl"><span>D5 due</span><b>${crFmt(crAddDays(b,15))}</b></div>`;
-  }else dls.innerHTML='';
-}
-function crOpenForm(claimId){
-  if(!canEdit())return toast('Admin only','error');
-  const c=claimId?CR.claims.find(x=>x.claim_id===claimId):null;
-  if(claimId&&!c)return toast('Claim not found','error');
-  CR.editing=c?c.claim_id:null;
-  CR.sq=c?.sqdcpi||'';
-  CR.photos=(c?.photos||[]).map(p=>({...p}));
-  const date=c?.claim_date||crNowLocal();
-  openMo(c?`Edit Claim — ${c.claim_id}`:'New Claim — D1 Register',`
-    <div class="cr-idbox"><span>Claim ID</span><span class="cr-mono" id="cr-id-val">—</span>${c?'<span style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500">permanent</span>':'<span style="margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500">auto-generated</span>'}</div>
-    <div class="form-row">
-      <div class="form-g"><label class="form-lbl">Terminal *</label><select class="form-ctrl" id="cr-term" onchange="crFormUpdate()"><option value="">Select terminal…</option>${crTermOptions(c?.terminal||'')}</select></div>
-      <div class="form-g"><label class="form-lbl">Claim date &amp; time *</label><input class="form-ctrl" id="cr-date" type="datetime-local" value="${crEsc(date)}" oninput="crFormUpdate()"></div>
-    </div>
-    <div class="cr-dls" id="cr-dls"></div>
-    <div class="form-row">
-      <div class="form-g"><label class="form-lbl">Vessel visit</label><input class="form-ctrl" id="cr-visit" value="${crEsc(c?.vessel_visit||'')}" placeholder="e.g. MLA-2513" style="text-transform:uppercase"></div>
-      <div class="form-g"><label class="form-lbl">Vessel name</label><input class="form-ctrl" id="cr-vessel" value="${crEsc(c?.vessel_name||'')}" placeholder="e.g. MSC KYUNGMIN" style="text-transform:uppercase"></div>
-    </div>
-    <div class="form-g"><label class="form-lbl">SQDCPI category</label><div class="cr-sqrow" id="cr-sq">${crSqHtml()}</div></div>
-    <div class="form-g"><label class="form-lbl">Claim description *</label><textarea class="form-ctrl" id="cr-desc" rows="4" placeholder="Describe the claim or deviation…">${crEsc(c?.description||'')}</textarea></div>
-    ${c?`<div class="form-g"><label class="form-lbl">Status</label><select class="form-ctrl" id="cr-status">${CR_STATUSES.map(s=>`<option${(c.status||'Open')===s?' selected':''}>${s}</option>`).join('')}</select></div>`:''}
-    <div class="form-g"><label class="form-lbl">Photos</label>
-      <div class="cr-photos" id="cr-photos"></div>
-      <input type="file" id="cr-file" accept="image/*" multiple style="display:none" onchange="crAddPhotos(this)">
-      <div id="cr-photo-size" style="font-size:11px;color:var(--t3);margin-top:6px"></div>
-    </div>
-    <div class="cr-err" id="cr-err"></div>`,
-    `<button class="btn btn-out" onclick="closeMo()">Cancel</button><button class="btn btn-acc" id="cr-save" onclick="crSave()">${c?'Save changes':'Create claim'}</button>`);
-  crRefreshPhotos();
-  crFormUpdate();
-}
-
-/* ── save to Firestore ── */
-async function crSave(){
-  if(!canEdit())return toast('Admin only','error');
-  const term=crEl('cr-term').value,date=crEl('cr-date').value,desc=crEl('cr-desc').value.trim();
-  const err=crEl('cr-err');
-  if(!term||!date||!desc){err.textContent='Terminal, claim date and description are required.';err.style.display='block';return;}
-  err.style.display='none';
-  const btn=crEl('cr-save');btn.disabled=true;btn.textContent='Saving…';
-  const info=getCreatorInfo();
-  const by=info.email||'';
-  const now=new Date().toISOString();
-  const d=new Date(date),base=date.slice(0,10);
-  const fields={
-    terminal:term,pool:crPoolOf(term),
-    claim_date:date,year:d.getFullYear(),month:d.getMonth()+1,week:crWeek(date),
-    vessel_visit:crEl('cr-visit').value.trim().toUpperCase(),
-    vessel_name:crEl('cr-vessel').value.trim().toUpperCase(),
-    description:desc,sqdcpi:CR.sq,
-    photos:CR.photos,
-    d3_due:crAddDays(base,3),d4_due:crAddDays(base,4),d5_due:crAddDays(base,15),
-    updated_at:now,updated_by:by
-  };
-  try{
-    if(CR.editing){
-      const old=CR.claims.find(x=>x.claim_id===CR.editing);
-      if(!old)throw new Error('Claim no longer exists');
-      const status=crEl('cr-status').value;
-      const changed=['terminal','claim_date','vessel_visit','vessel_name','description','sqdcpi'].filter(k=>String(old[k]??'')!==String(fields[k]??''));
-      if((old.status||'Open')!==status)changed.push('status');
-      if((old.photos||[]).length!==fields.photos.length)changed.push('photos');
-      const history=[...(old.history||[]),{at:now,by,action:'EDIT',note:changed.length?'Updated: '+changed.join(', '):'Saved without changes'}];
-      await setDoc(doc(db,CR_COL,old.claim_id),{...fields,status,history},{merge:true});
-    }else{
-      const key=crKey(term,date);
-      let claim_id=crNextId(term,date);
-      /* never overwrite an existing claim — bump the number until the ID is free in Firestore */
-      for(let i=0;i<50;i++){
-        const ex=await getDoc(doc(db,CR_COL,claim_id));
-        if(!ex.exists())break;
-        claim_id=`${key}-${parseInt(claim_id.slice(key.length+1),10)+1}`;
-      }
-      await setDoc(doc(db,CR_COL,claim_id),{
-        id:claim_id,claim_id,...fields,status:'Open',
-        created_by:by,created_by_name:info.name||by,created_by_uid:info.uid||'',created_at:now,
-        history:[{at:now,by,action:'CREATE',note:'Claim created'}]
-      });
-    }
-    const saved=CR.editing||'new';
-    closeMo();
-    await renderClaimsReg();
-    toast(saved==='new'?'Claim registered':'Claim updated');
-  }catch(e){
-    console.error('crSave',e);
-    err.textContent='Save failed — '+(e.message||e);err.style.display='block';
-    btn.disabled=false;btn.textContent=CR.editing?'Save changes':'Create claim';
-  }
-}
-
-/* ── delete (confirmation lives inside the modal — no browser confirm()) ── */
-function crConfirmDelete(id){
-  if(!canEdit())return toast('Admin only','error');
-  const e=crEsc(id);
-  openMo('Delete claim',`<p style="font-size:13px;color:var(--t1);line-height:1.6">Delete claim <b class="cr-mono">${e}</b> from the registry?<br>This removes it from the database and cannot be undone.</p>`,
-    `<button class="btn btn-out" data-id="${e}" onclick="crOpenDetail(this.dataset.id)">Cancel</button><button class="btn btn-acc" style="background:var(--stop);border-color:var(--stop)" data-id="${e}" onclick="crDelete(this.dataset.id)">Delete claim</button>`);
-}
-async function crDelete(id){
-  if(!canEdit())return toast('Admin only','error');
-  try{
-    await deleteDoc(doc(db,CR_COL,id));
-    closeMo();
-    await renderClaimsReg();
-    toast('Claim deleted');
-  }catch(e){console.error('crDelete',e);toast('Delete failed: '+(e.message||e),'error');}
-}
-
-window.renderClaimsReg=renderClaimsReg;
-window.crFilterChanged=crFilterChanged;
-window.crPage=crPage;
-window.crOpenDetail=crOpenDetail;
-window.crOpenForm=crOpenForm;
-window.crFormUpdate=crFormUpdate;
-window.crSqPick=crSqPick;
-window.crAddPhotos=crAddPhotos;
-window.crRemovePhoto=crRemovePhoto;
-window.crSave=crSave;
-window.crConfirmDelete=crConfirmDelete;
-window.crDelete=crDelete;
-window.crEl=crEl;
-
-// ═══════════════════════════════════════════════════════════
 //  WINDOW BINDINGS — expose module functions to onclick attrs
 // ═══════════════════════════════════════════════════════════
 window.nav=nav;
@@ -6329,9 +5926,6 @@ function applyRoleNav(){
   // Show New Deviation button only for admins
   const newDevBtn=document.getElementById('claims-new-btn');
   if(newDevBtn)newDevBtn.style.display=ed?'':'none';
-  // Show New Claim button (Claims Registry) only for admins
-  const crBtn=document.getElementById('cr-new-btn');
-  if(crBtn)crBtn.style.display=ed?'':'none';
 }
 
 // ── Auth state drives the whole app ──────────────────────

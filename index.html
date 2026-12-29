@@ -4290,41 +4290,75 @@ function _clVcScope(){
   const all=dash.length?dash:vc; // Dashboard (Excel) vessels are the reference when loaded
   return terms.length?all.filter(v=>terms.includes(v.terminal)):all;
 }
-window.clVesselLists=function(){
-  const nl=document.getElementById('cl-dl-names'),vl=document.getElementById('cl-dl-visits');
-  if(!nl||!vl)return;
+function _clEsc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+function _clStatus(matchCount,nm){
+  const st=document.getElementById('cl-vessel-status');if(!st)return;
+  const nd=(ST.vesselCalls||[]).filter(v=>v.source==='dashboard').length;
+  st.textContent=window.__dashVesselState==='error'?`⚠ Dashboard vessels not readable (${window.__dashVesselErr}) — showing the other vessel list`:window.__dashVesselState==='ok'?(nd?`${nd} Dashboard vessel calls loaded${nm?` · ${matchCount} match “${nm}”`:''}`:'Dashboard connected but no vessel rows found'):'Loading Dashboard vessels…';
+  st.style.color=window.__dashVesselState==='error'?'var(--hold)':'var(--t3)';
+}
+window.clVesselLists=function(){ // status line only (lists are built live by the dropdowns below)
+  const nm=((document.getElementById('cl-vessel-name')||{}).value||'').trim();
+  const NM=nm.toUpperCase();
+  _clStatus(NM?_clVcScope().filter(v=>(v.vesselName||'').toUpperCase().includes(NM)).length:0,nm);
+};
+// ── Custom dropdowns: Vessel Name (unique vessels) and Vessel Visit (filtered by the vessel name typed) ──
+let _clPopFor=null;
+function _clPop(){
+  let d=document.getElementById('cl-pop');
+  if(!d){d=document.createElement('div');d.id='cl-pop';
+    d.style.cssText='position:fixed;z-index:99999;background:var(--bg2,#0f2236);border:1px solid var(--brd2,#2a4a66);border-radius:9px;box-shadow:0 10px 30px rgba(0,0,0,.5);max-height:260px;overflow:auto;display:none;font-size:12px';
+    document.body.appendChild(d);}
+  return d;
+}
+window.clPopHide=function(){const d=document.getElementById('cl-pop');if(d)d.style.display='none';_clPopFor=null;};
+window.clPopShow=function(kind){
+  const inp=document.getElementById(kind==='name'?'cl-vessel-name':'cl-vessel-visit');if(!inp)return;
   const sc=_clVcScope();
-  nl.innerHTML=[...new Set(sc.map(v=>v.vesselName).filter(Boolean))].sort().map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');
-  const nm=(document.getElementById('cl-vessel-name')||{}).value||'';
-  const NM=nm.trim().toUpperCase();
-  const vs=(NM?sc.filter(v=>(v.vesselName||'').toUpperCase().includes(NM)):sc);
-  const st=document.getElementById('cl-vessel-status');
-  if(st){
-    const nd=(ST.vesselCalls||[]).filter(v=>v.source==='dashboard').length;
-    st.textContent=window.__dashVesselState==='error'?`⚠ Dashboard vessels not readable (${window.__dashVesselErr}) — showing the other vessel list`:window.__dashVesselState==='ok'?(nd?`${nd} Dashboard vessel calls loaded${NM?` · ${vs.length} match “${nm.trim()}”`:''}`:'Dashboard connected but no vessel rows found'):'Loading Dashboard vessels…';
-    st.style.color=window.__dashVesselState==='error'?'var(--hold)':'var(--t3)';
+  const nmV=((document.getElementById('cl-vessel-name')||{}).value||'').trim().toUpperCase();
+  const viV=((document.getElementById('cl-vessel-visit')||{}).value||'').trim().toUpperCase();
+  let items=[];
+  if(kind==='name'){
+    const by={};
+    sc.filter(v=>v.vesselName&&(!nmV||v.vesselName.toUpperCase().includes(nmV))).forEach(v=>{by[v.vesselName]=(by[v.vesselName]||0)+1;});
+    items=Object.keys(by).sort().slice(0,80).map(n=>({val:n,main:n,sub:`${by[n]} visit${by[n]>1?'s':''}`}));
+  }else{
+    items=sc.filter(v=>(!nmV||(v.vesselName||'').toUpperCase().includes(nmV))&&(!viV||(v.vesselVisit||'').toUpperCase().includes(viV)))
+      .sort((a,b)=>(b.etb||'').localeCompare(a.etb||'')).slice(0,80)
+      .map(v=>({val:v.vesselVisit,main:v.vesselVisit,sub:`${v.vesselName||'—'} · ${v.terminal||''} · ETB ${(v.etb||'').slice(0,10)}`}));
   }
-  vl.innerHTML=vs.map(v=>`<option value="${v.vesselVisit}">${v.vesselName||''} · ${v.terminal||''} · ETB ${(v.etb||'').slice(0,10)}</option>`).join('');
+  const d=_clPop();const r=inp.getBoundingClientRect();
+  d.style.left=r.left+'px';d.style.top=(r.bottom+4)+'px';d.style.width=Math.max(r.width,260)+'px';
+  d.innerHTML=items.length?items.map(i=>`<div data-v="${_clEsc(i.val)}" onmousedown="event.preventDefault();clPopPick('${kind}',this.dataset.v)" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--brd,#1c3550)" onmouseover="this.style.background='rgba(66,176,213,.15)'" onmouseout="this.style.background=''"><div style="font-weight:700;color:var(--t0)">${_clEsc(i.main)}</div><div style="font-size:11px;color:var(--t2)">${_clEsc(i.sub)}</div></div>`).join('')
+    :`<div style="padding:10px 12px;color:var(--t3)">${kind==='visit'&&nmV?'No visit found for this vessel name on this terminal':'No vessels found'}</div>`;
+  d.style.display='block';_clPopFor=kind;
+  _clStatus(kind==='name'?items.length:sc.filter(v=>!nmV||(v.vesselName||'').toUpperCase().includes(nmV)).length,((document.getElementById('cl-vessel-name')||{}).value||'').trim());
 };
-window.clVesselNameChange=function(){
+window.clPopPick=function(kind,val){
+  const nameI=document.getElementById('cl-vessel-name'),visI=document.getElementById('cl-vessel-visit');
+  if(kind==='name'){
+    nameI.value=val;clPopHide();
+    const m=_clVcScope().filter(v=>(v.vesselName||'')===val);
+    const t=document.getElementById('cl-terminal');
+    if(m.length&&t&&!t.value&&m[0].terminal&&[...t.options].some(o=>o.value===m[0].terminal)){t.value=m[0].terminal;updateDevIdPreview();}
+    if(m.length===1){visI.value=m[0].vesselVisit;}
+    else{visI.value='';visI.focus();clPopShow('visit');}   // choose the visit of this vessel
+  }else{
+    visI.value=val;clPopHide();
+    const m=(ST.vesselCalls||[]).find(x=>(x.vesselVisit||'')===val&&(!document.getElementById('cl-terminal').value||x.terminal===document.getElementById('cl-terminal').value))||(ST.vesselCalls||[]).find(x=>(x.vesselVisit||'')===val);
+    if(m){if(m.vesselName)nameI.value=m.vesselName;
+      const t=document.getElementById('cl-terminal');
+      if(t&&!t.value&&m.terminal&&[...t.options].some(o=>o.value===m.terminal)){t.value=m.terminal;updateDevIdPreview();}}
+  }
   clVesselLists();
-  const nm=((document.getElementById('cl-vessel-name')||{}).value||'').trim().toUpperCase();
-  if(!nm)return;
-  let m=_clVcScope().filter(v=>(v.vesselName||'').toUpperCase()===nm);
-  if(!m.length){const pm=_clVcScope().filter(v=>(v.vesselName||'').toUpperCase().includes(nm));if(new Set(pm.map(v=>v.vesselName)).size===1)m=pm;}
-  if(!m.length)return;
-  const det=(document.getElementById('cl-date')||{}).value;
-  const t0=det?new Date(det+'T00:00:00Z').getTime():Date.now();
-  m.sort((a,b)=>Math.abs(new Date(a.etb||0)-t0)-Math.abs(new Date(b.etb||0)-t0));
-  document.getElementById('cl-vessel-visit').value=m[0].vesselVisit; // closest ETB to detection date; others are in the visit list
-  const t=document.getElementById('cl-terminal');
-  if(t&&!t.value&&m[0].terminal&&[...t.options].some(o=>o.value===m[0].terminal)){t.value=m[0].terminal;updateDevIdPreview();}
 };
-window.clVesselVisitChange=function(){
-  const v=((document.getElementById('cl-vessel-visit')||{}).value||'').trim().toUpperCase();
-  const m=(ST.vesselCalls||[]).find(x=>(x.vesselVisit||'').toUpperCase()===v);
-  if(m){const n=document.getElementById('cl-vessel-name');if(n&&m.vesselName)n.value=m.vesselName;}
+window.clVesselNameChange=function(){ // typing in Vessel Name
+  clPopShow('name');
 };
+window.clVesselVisitChange=function(){ // typing in Vessel Visit
+  clPopShow('visit');
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clPopHide();});
 
 // ── Multi-planner picker ───────────────────────────────────
 let _selPlanners=[]; // [{id,name,uid}]
@@ -4501,8 +4535,8 @@ function openClaimModal(id){
       <div class="form-g" id="cl-terminal-wrap" style="display:${initTerms.length?'block':'none'}"><label class="form-lbl">Terminal</label><select class="form-ctrl" id="cl-terminal" onchange="updateDevIdPreview();clVesselLists()">${termOpts}</select></div>
     </div>
     <div class="form-row cols2">
-      <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" list="cl-dl-visits" oninput="clVesselVisitChange()" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. DTA-2602"><datalist id="cl-dl-visits"></datalist></div>
-      <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" list="cl-dl-names" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><datalist id="cl-dl-names"></datalist><div id="cl-vessel-status" style="font-size:10px;margin-top:4px;color:var(--t3)"></div></div>
+      <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" autocomplete="off" onfocus="clPopShow('visit')" onclick="clPopShow('visit')" onblur="setTimeout(clPopHide,150)" oninput="clVesselVisitChange()" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. DTA-2602"></div>
+      <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" autocomplete="off" onfocus="clPopShow('name')" onclick="clPopShow('name')" onblur="setTimeout(clPopHide,150)" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><div id="cl-vessel-status" style="font-size:10px;margin-top:4px;color:var(--t3)"></div></div>
     </div>
     <div class="form-g"><label class="form-lbl">Related Work Instruction</label><select class="form-ctrl" id="cl-wi"><option value="">— None / Not applicable —</option>${buildWIOpts(c?.relatedWI||'')}</select></div>
     <div class="form-row">

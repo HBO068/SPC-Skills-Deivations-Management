@@ -4509,8 +4509,60 @@ window.updateDevIdPreview=function(){
   const term=document.getElementById('cl-terminal')?.value||'';
   const pool=document.getElementById('cl-pool')?.value||'';
   el.textContent=previewDevId(term,pool,date);
+  if(window.clWIRefresh)clWIRefresh();
+};
+// ── Related WI: only the In-Scope WIs of the selected terminal (wiScope/{terminal}) ──
+let _clWIGlobal=null,_clWILast=null;
+const _clWIScope={};
+async function _clWIData(term){
+  if(!_clWIGlobal){
+    _clWIGlobal={};
+    try{const sn=await getDocs(collection(db,'wiGlobal'));sn.forEach(d=>{const w=d.data();_clWIGlobal[w.code||d.id]=w;});}catch(e){_clWIGlobal=null;}
+  }
+  if(!_clWIScope[term]){
+    const sn=await getDoc(doc(db,'wiScope',term));
+    _clWIScope[term]=sn.exists()?(sn.data().rows||[]):[];
+  }
+  return {g:_clWIGlobal||{},rows:_clWIScope[term]};
+}
+window.clWIRefresh=async function(force){
+  const sel=document.getElementById('cl-wi');if(!sel)return;
+  const term=(document.getElementById('cl-terminal')||{}).value||'';
+  if(!force&&term===_clWILast&&sel.options.length>1)return;
+  _clWILast=term;
+  const hint=document.getElementById('cl-wi-hint');
+  const keep=sel.value||sel.dataset.sel||'';
+  if(!term){sel.innerHTML='<option value="">— Select a terminal first —</option>';if(hint)hint.textContent='';return;}
+  sel.innerHTML='<option value="">Loading…</option>';
+  let html='<option value="">— None / Not applicable —</option>',n=0,found=false;
+  try{
+    const {g,rows}=await _clWIData(term);
+    if((document.getElementById('cl-terminal')||{}).value!==term)return; // terminal changed meanwhile
+    const inRows=rows.filter(r=>r.scope==='In Scope').sort((a,b)=>parseFloat(a.num)-parseFloat(b.num));
+    let lastSec='';
+    inRows.forEach(r=>{
+      const sec=String(r.num||'').split('.')[0];
+      if(sec!==lastSec){if(lastSec)html+='</optgroup>';const gw=Object.values(g).find(w=>String(w.sec)===sec);html+=`<optgroup label="${sec}. ${_clEsc(gw?gw.secName:'')}">`;lastSec=sec;}
+      const nm=String(r.name||g[r.code]?.name||r.code).replace(/^SPCT_[A-Z]+_[A-Z]+_/,'');
+      if(r.code===keep)found=true;
+      html+=`<option value="${_clEsc(r.code)}"${r.code===keep?' selected':''}>${_clEsc(r.code)} — ${_clEsc(nm)}</option>`;n++;
+    });
+    if(lastSec)html+='</optgroup>';
+    if(keep&&!found)html+=`<option value="${_clEsc(keep)}" selected>${_clEsc(keep)} (not in scope of ${term})</option>`;
+    if(hint)hint.textContent=n?`${n} in-scope work instruction${n>1?'s':''} for ${term}`:`No in-scope work instructions defined for ${term}`;
+  }catch(e){
+    console.warn('clWIRefresh',e&&e.message);
+    html+=buildWIOpts(keep);   // fallback: full list if the scope cannot be read
+    if(hint)hint.textContent='⚠ Terminal scope not readable — showing all work instructions';
+  }
+  sel.innerHTML=html;sel.value=keep||'';
 };
 
+function devCats(c){ // all SQDCP categories of a deviation (older records only have the single `cat`)
+  if(!c)return [];
+  if(Array.isArray(c.cats)&&c.cats.length)return c.cats;
+  return c.cat?[c.cat]:[];
+}
 function openClaimModal(id){
   if(!canEdit())return toast('Admin only','error');
   const c=id?ST.claims.find(x=>x.id===id):null;
@@ -4550,9 +4602,9 @@ function openClaimModal(id){
       <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" autocomplete="off" onfocus="clPopShow('name')" onclick="clPopShow('name')" onblur="clPopBlur('name')" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><div id="cl-vessel-status" style="font-size:10px;margin-top:4px;color:var(--t3)"></div></div>
     </div>
     <div id="cl-visit-panel" style="display:none;margin-top:-6px;margin-bottom:12px"></div>
-    <div class="form-g"><label class="form-lbl">Related Work Instruction</label><select class="form-ctrl" id="cl-wi"><option value="">— None / Not applicable —</option>${buildWIOpts(c?.relatedWI||'')}</select></div>
+    <div class="form-g"><label class="form-lbl">Related Work Instruction</label><select class="form-ctrl" id="cl-wi" data-sel="${c?.relatedWI||''}"><option value="">— Select a terminal first —</option></select><div id="cl-wi-hint" style="font-size:10px;margin-top:4px;color:var(--t3)"></div></div>
     <div class="form-row">
-      <div class="form-g"><label class="form-lbl">SQDCP Category</label><select class="form-ctrl" id="cl-cat">${SQDCP.map(s=>`<option${c?.cat===s?' selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="form-g"><label class="form-lbl">SQDCP Category <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--t3)">(one or more)</span></label><div id="cl-cats" style="display:flex;flex-wrap:wrap;gap:6px">${SQDCP.map(s=>{const on=devCats(c).includes(s)||(!c&&s===SQDCP[0]);return `<label style="display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font-size:12px;background:var(--s2)"><input type="checkbox" value="${s}"${on?' checked':''} style="accent-color:var(--acc)">${s}</label>`;}).join('')}</div></div>
       <div class="form-g"><label class="form-lbl">Severity</label><select class="form-ctrl" id="cl-sev">${SEVERITY.map(s=>`<option value="${s.v}"${c?.sev===s.v?' selected':''}>${s.lbl}</option>`).join('')}</select></div>
     </div>
     <div class="form-g" style="position:relative"><label class="form-lbl">Responsible Planner(s)</label>
@@ -4581,6 +4633,7 @@ function openClaimModal(id){
       <span style="color:var(--t3)">Creator:</span> <span style="color:var(--t1);font-weight:600">${creatorDisplay||creator.email||'—'}</span>
     </div>`,
     `<button class="btn btn-out" onclick="closeMo()">Cancel</button><button class="btn btn-acc" onclick="saveClaim('${id||''}')">Save Deviation</button>`);
+  _clWILast=null;setTimeout(()=>clWIRefresh(true),0);
   if(initTerms.length>0)document.getElementById('cl-terminal-wrap').style.display='block';
   // Init multi-planner picker with existing planners
   const existingPlannerIds=c?.plannerIds||(c?.plannerId?[c.plannerId]:[]);
@@ -4613,7 +4666,8 @@ async function saveClaim(id){
     vesselName:document.getElementById('cl-vessel-name').value.trim(),
     relatedWI:document.getElementById('cl-wi').value,
     date:document.getElementById('cl-date').value,
-    cat:document.getElementById('cl-cat').value,
+    cats:(()=>{const a=[...document.querySelectorAll('#cl-cats input:checked')].map(x=>x.value);return a.length?a:[SQDCP[0]];})(),
+    cat:([...document.querySelectorAll('#cl-cats input:checked')].map(x=>x.value)[0])||SQDCP[0],
     sev:document.getElementById('cl-sev').value,
     plannerId,
     plannerIds:_selPlanners.map(p=>p.id),
@@ -4653,7 +4707,7 @@ function openDetail(id){
   const c=ST.claims.find(x=>x.id===id);if(!c)return;
   const sevObj=SEVERITY.find(s=>s.v===c.sev)||SEVERITY[2];
   const srcBadge=c.source==='Internal'?`<span class="bd bd-info">Internal</span>`:`<span class="bd bd-hold">External</span>`;
-  const catShort=(c.cat||'').split(' · ')[0]||'—';
+  const catShort=devCats(c).map(x=>x.split(' · ')[0]).join(' + ')||'—';
   document.getElementById('claim-detail-content').innerHTML=`
     <div class="cdh">
       <div class="cdh-id">${c.id}${c.pool?' · '+c.pool:''}${c.terminal?' · '+c.terminal:''}</div>
@@ -4717,7 +4771,7 @@ function renderTabOverview(c){
     </div>
     <div style="background:var(--s2);border-radius:10px;padding:12px;border:1px solid var(--brd)">
       <div style="font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px">Category</div>
-      <div style="font-size:13px;color:var(--t0)">${c.cat||'—'}</div>
+      <div style="font-size:13px;color:var(--t0)">${devCats(c).join(', ')||'—'}</div>
     </div>
     ${c.relatedWI?`<div style="background:var(--s2);border-radius:10px;padding:12px;border:1px solid var(--brd);grid-column:1/-1">
       <div style="font-size:10px;font-weight:700;color:var(--t3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px">Related Work Instruction</div>
@@ -4944,7 +4998,7 @@ async function generateD3Email(id){
   const subject=`5-Why Analysis Completed — ${c.id}: ${c.title}`;
   const body=[
     `Deviation: ${c.id} — ${c.title}`,
-    `Date: ${c.date||'—'} | Severity: ${c.sev||'—'} | Category: ${c.cat||'—'}`,
+    `Date: ${c.date||'—'} | Severity: ${c.sev||'—'} | Category: ${devCats(c).join(', ')||'—'}`,
     `Pool: ${c.pool||'—'} | Terminal: ${c.terminal||'—'}`,
     ``,
     `5-WHY ANALYSIS`,
@@ -5779,7 +5833,7 @@ function renderDevDash(){
 
   // SQDCP breakdown
   const sqCounts={S:0,Q:0,D:0,C:0,P:0};
-  devInPeriod.forEach(c=>{const k=(c.cat||'').split(' · ')[0];if(sqCounts[k]!==undefined)sqCounts[k]++;});
+  devInPeriod.forEach(c=>{devCats(c).forEach(x=>{const k=x.split(' · ')[0];if(sqCounts[k]!==undefined)sqCounts[k]++;});});
 
   // Claims per terminal
   const termMap={};

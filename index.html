@@ -5469,6 +5469,18 @@ window.saveVesselCalls=saveVesselCalls;
 // ── Dashboard project (spc-global-dashboard → terminals/{T}/years/{Y}/months/*.rows) ──
 // Read-only link: vessel name + "Id visit" + ETB per terminal. Needs the Dashboard rules to allow read on
 // meta/known_terminals and terminals/{t}/years/{y}/months/{m}. Failures never break the deviation form.
+function _etbIso(x){ // Dashboard ETB can be an ISO string, Date, Firestore Timestamp, ms or Excel serial
+  if(x==null||x==='')return null;
+  if(typeof x==='string')return x;
+  if(x instanceof Date)return isNaN(x)?null:x.toISOString();
+  if(typeof x.toDate==='function'){try{return x.toDate().toISOString();}catch(e){return null;}}
+  if(x.seconds!=null)return new Date(x.seconds*1000).toISOString();
+  if(typeof x==='number'){
+    if(x>1e11)return new Date(x).toISOString();
+    if(x>20000&&x<80000)return new Date(Math.round((x-25569)*86400000)).toISOString();
+  }
+  return null;
+}
 let _db3=null;
 async function getDbDash(){
   if(_db3)return _db3;
@@ -5492,10 +5504,11 @@ async function loadDashboardVessels(){
         let snap;try{snap=await getDocs(collection(d,'terminals',t,'years',String(y),'months'));}catch(e){throw e;}
         snap.forEach(m=>(m.data().rows||[]).forEach(r=>{
           const visit=String(r['Id visit']==null?'':r['Id visit']).trim();if(!visit)return;
-          out.push({id:'dash-'+t+'-'+visit,vesselVisit:visit,vesselName:String(r['Vessel Name']||'').trim(),terminal:String(r['Terminal']||t).trim().toUpperCase(),etb:r['ETB']||null,service:r['Service']||'',operatorCode:r['Line op']||'',source:'dashboard'});
+          out.push({id:'dash-'+t+'-'+visit,vesselVisit:visit,vesselName:String(r['Vessel Name']||'').trim(),terminal:String(r['Terminal']||t).trim().toUpperCase(),etb:_etbIso(r['ETB']),service:r['Service']||'',operatorCode:r['Line op']||'',source:'dashboard'});
         }));
       }
     }
+    const seen=new Map();out.forEach(v=>seen.set(v.terminal+'|'+v.vesselVisit.toUpperCase(),v));out.length=0;seen.forEach(v=>out.push(v)); // one entry per terminal+visit
     window.__dashVesselErr='';window.__dashVesselState='ok';
   }catch(e){
     console.warn('loadDashboardVessels failed:',e&&e.message);
@@ -5536,7 +5549,7 @@ async function loadVesselCalls(){
         vesselVisit: v.visit||v.id||d.id,
         vesselName:  v.name||'',
         terminal:    v.terminal||'',
-        etb:         v.etb||null,    // ISO string e.g. "2026-09-02T06:35"
+        etb:         _etbIso(v.etb),    // ISO string e.g. "2026-09-02T06:35"
         service:     v.service||'',
         operatorCode:v.line||''
       };
@@ -5559,7 +5572,7 @@ async function loadVesselCalls(){
   dv.forEach(put);
   if(window.__dashVesselState==='error'&&reg.length)window.__dashVesselState='ok'; // saved copy is available
   console.log(`✓ Vessels: ${reg.length} saved, ${dv.length} live, ${fresh.length} new/changed`);
-  if(fresh.length&&canEdit())syncVesselRegistry(fresh).then(()=>{window.__vrCount=(window.__vrCount||0)+fresh.length;window.__vrErr='';}).catch(e=>{window.__vrErr=(e&&e.code)||(e&&e.message)||'error';console.warn('vesselRegistry sync failed',e&&e.message);});
+  if(fresh.length&&canEdit())syncVesselRegistry(fresh).then(()=>{window.__vrCount=new Set([...reg,...fresh].map(v=>v.terminal+'|'+v.vesselVisit.toUpperCase())).size;window.__vrErr='';}).catch(e=>{window.__vrErr=(e&&e.code)||(e&&e.message)||'error';console.warn('vesselRegistry sync failed',e&&e.message);});
 }
 // ── vesselRegistry: this platform's own copy, one doc per terminal+year, only ever added to / updated ──
 async function loadVesselRegistry(){
@@ -5567,7 +5580,7 @@ async function loadVesselRegistry(){
     const snap=await getDocs(collection(db,'vesselRegistry'));
     const out=[];
     snap.forEach(d=>(d.data().rows||[]).forEach(r=>{if(!r.visit)return;
-      out.push({id:'dash-'+d.data().terminal+'-'+r.visit,vesselVisit:r.visit,vesselName:r.name||'',terminal:d.data().terminal,etb:r.etb||null,service:r.service||'',operatorCode:r.line||'',source:'dashboard'});}));
+      out.push({id:'dash-'+d.data().terminal+'-'+r.visit,vesselVisit:r.visit,vesselName:r.name||'',terminal:d.data().terminal,etb:_etbIso(r.etb),service:r.service||'',operatorCode:r.line||'',source:'dashboard'});}));
     return out;
   }catch(e){console.warn('loadVesselRegistry failed:',e&&e.message);return [];}
 }

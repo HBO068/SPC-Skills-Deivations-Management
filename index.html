@@ -4285,7 +4285,9 @@ function _clVcScope(){
   const term=(document.getElementById('cl-terminal')||{}).value||'';
   const pool=(document.getElementById('cl-pool')||{}).value||'';
   const terms=term?[term]:(POOL_TERMINALS[pool]||[]);
-  const all=ST.vesselCalls||[];
+  const vc=ST.vesselCalls||[];
+  const dash=vc.filter(v=>v.source==='dashboard');
+  const all=dash.length?dash:vc; // Dashboard (Excel) vessels are the reference when loaded
   return terms.length?all.filter(v=>terms.includes(v.terminal)):all;
 }
 window.clVesselLists=function(){
@@ -4294,14 +4296,22 @@ window.clVesselLists=function(){
   const sc=_clVcScope();
   nl.innerHTML=[...new Set(sc.map(v=>v.vesselName).filter(Boolean))].sort().map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');
   const nm=(document.getElementById('cl-vessel-name')||{}).value||'';
-  const vs=(nm?sc.filter(v=>(v.vesselName||'').toUpperCase()===nm.trim().toUpperCase()):sc);
+  const NM=nm.trim().toUpperCase();
+  const vs=(NM?sc.filter(v=>(v.vesselName||'').toUpperCase().includes(NM)):sc);
+  const st=document.getElementById('cl-vessel-status');
+  if(st){
+    const nd=(ST.vesselCalls||[]).filter(v=>v.source==='dashboard').length;
+    st.textContent=window.__dashVesselState==='error'?`⚠ Dashboard vessels not readable (${window.__dashVesselErr}) — showing the other vessel list`:window.__dashVesselState==='ok'?(nd?`${nd} Dashboard vessel calls loaded${NM?` · ${vs.length} match “${nm.trim()}”`:''}`:'Dashboard connected but no vessel rows found'):'Loading Dashboard vessels…';
+    st.style.color=window.__dashVesselState==='error'?'var(--hold)':'var(--t3)';
+  }
   vl.innerHTML=vs.map(v=>`<option value="${v.vesselVisit}">${v.vesselName||''} · ${v.terminal||''} · ETB ${(v.etb||'').slice(0,10)}</option>`).join('');
 };
 window.clVesselNameChange=function(){
   clVesselLists();
   const nm=((document.getElementById('cl-vessel-name')||{}).value||'').trim().toUpperCase();
   if(!nm)return;
-  const m=_clVcScope().filter(v=>(v.vesselName||'').toUpperCase()===nm);
+  let m=_clVcScope().filter(v=>(v.vesselName||'').toUpperCase()===nm);
+  if(!m.length){const pm=_clVcScope().filter(v=>(v.vesselName||'').toUpperCase().includes(nm));if(new Set(pm.map(v=>v.vesselName)).size===1)m=pm;}
   if(!m.length)return;
   const det=(document.getElementById('cl-date')||{}).value;
   const t0=det?new Date(det+'T00:00:00Z').getTime():Date.now();
@@ -4491,8 +4501,8 @@ function openClaimModal(id){
       <div class="form-g" id="cl-terminal-wrap" style="display:${initTerms.length?'block':'none'}"><label class="form-lbl">Terminal</label><select class="form-ctrl" id="cl-terminal" onchange="updateDevIdPreview();clVesselLists()">${termOpts}</select></div>
     </div>
     <div class="form-row cols2">
-      <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" list="cl-dl-visits" oninput="clVesselVisitChange()" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. MAAGFW641E"><datalist id="cl-dl-visits"></datalist></div>
-      <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" list="cl-dl-names" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><datalist id="cl-dl-names"></datalist></div>
+      <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" list="cl-dl-visits" oninput="clVesselVisitChange()" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. DTA-2602"><datalist id="cl-dl-visits"></datalist></div>
+      <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" list="cl-dl-names" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><datalist id="cl-dl-names"></datalist><div id="cl-vessel-status" style="font-size:10px;margin-top:4px;color:var(--t3)"></div></div>
     </div>
     <div class="form-g"><label class="form-lbl">Related Work Instruction</label><select class="form-ctrl" id="cl-wi"><option value="">— None / Not applicable —</option>${buildWIOpts(c?.relatedWI||'')}</select></div>
     <div class="form-row">
@@ -5423,7 +5433,7 @@ async function getDbDash(){
   _db3=getFirestore(app);return _db3;
 }
 async function loadDashboardVessels(){
-  const out=[];
+  const out=[];window.__dashVesselState='loading';
   try{
     const {collection,getDocs,getDoc,doc}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     const d=await getDbDash();
@@ -5440,10 +5450,10 @@ async function loadDashboardVessels(){
         }));
       }
     }
-    window.__dashVesselErr='';
+    window.__dashVesselErr='';window.__dashVesselState='ok';
   }catch(e){
     console.warn('loadDashboardVessels failed:',e&&e.message);
-    window.__dashVesselErr=(e&&e.code)||(e&&e.message)||'error';
+    window.__dashVesselErr=(e&&e.code)||(e&&e.message)||'error';window.__dashVesselState='error';
   }
   return out;
 }

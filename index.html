@@ -4266,6 +4266,7 @@ window.handleDevImgUpload=handleDevImgUpload;
 window.removeDevImg=removeDevImg;
 window.openLightbox=openLightbox;
 function clPoolChange(){
+  setTimeout(()=>window.clVesselLists&&clVesselLists(),0);
   const val=document.getElementById('cl-pool').value;
   const termWrap=document.getElementById('cl-terminal-wrap');
   const termSel=document.getElementById('cl-terminal');
@@ -4279,6 +4280,41 @@ function clPoolChange(){
   }
 }
 window.clPoolChange=clPoolChange;
+// ── Vessel name → vessel visit lookup (data from the vessel-calls database) ──
+function _clVcScope(){
+  const term=(document.getElementById('cl-terminal')||{}).value||'';
+  const pool=(document.getElementById('cl-pool')||{}).value||'';
+  const terms=term?[term]:(POOL_TERMINALS[pool]||[]);
+  const all=ST.vesselCalls||[];
+  return terms.length?all.filter(v=>terms.includes(v.terminal)):all;
+}
+window.clVesselLists=function(){
+  const nl=document.getElementById('cl-dl-names'),vl=document.getElementById('cl-dl-visits');
+  if(!nl||!vl)return;
+  const sc=_clVcScope();
+  nl.innerHTML=[...new Set(sc.map(v=>v.vesselName).filter(Boolean))].sort().map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');
+  const nm=(document.getElementById('cl-vessel-name')||{}).value||'';
+  const vs=(nm?sc.filter(v=>(v.vesselName||'').toUpperCase()===nm.trim().toUpperCase()):sc);
+  vl.innerHTML=vs.map(v=>`<option value="${v.vesselVisit}">${v.vesselName||''} · ${v.terminal||''} · ETB ${(v.etb||'').slice(0,10)}</option>`).join('');
+};
+window.clVesselNameChange=function(){
+  clVesselLists();
+  const nm=((document.getElementById('cl-vessel-name')||{}).value||'').trim().toUpperCase();
+  if(!nm)return;
+  const m=_clVcScope().filter(v=>(v.vesselName||'').toUpperCase()===nm);
+  if(!m.length)return;
+  const det=(document.getElementById('cl-date')||{}).value;
+  const t0=det?new Date(det+'T00:00:00Z').getTime():Date.now();
+  m.sort((a,b)=>Math.abs(new Date(a.etb||0)-t0)-Math.abs(new Date(b.etb||0)-t0));
+  document.getElementById('cl-vessel-visit').value=m[0].vesselVisit; // closest ETB to detection date; others are in the visit list
+  const t=document.getElementById('cl-terminal');
+  if(t&&!t.value&&m[0].terminal&&[...t.options].some(o=>o.value===m[0].terminal)){t.value=m[0].terminal;updateDevIdPreview();}
+};
+window.clVesselVisitChange=function(){
+  const v=((document.getElementById('cl-vessel-visit')||{}).value||'').trim().toUpperCase();
+  const m=(ST.vesselCalls||[]).find(x=>(x.vesselVisit||'').toUpperCase()===v);
+  if(m){const n=document.getElementById('cl-vessel-name');if(n&&m.vesselName)n.value=m.vesselName;}
+};
 
 // ── Multi-planner picker ───────────────────────────────────
 let _selPlanners=[]; // [{id,name,uid}]
@@ -4447,16 +4483,16 @@ function openClaimModal(id){
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--t1)"><input type="radio" name="cl-source" value="External"${(!c||c.source==='External'||!c.source)?' checked':''} style="accent-color:var(--acc)"> External (Terminal)</label>
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--t1)"><input type="radio" name="cl-source" value="Internal"${c?.source==='Internal'?' checked':''} style="accent-color:var(--acc)"> Internal (SPC)</label>
       </div></div>
-      <div class="form-g"><label class="form-lbl">Date of Detection</label><input class="form-ctrl" id="cl-date" type="date" value="${initDate}" oninput="updateDevIdPreview()"></div>
+      <div class="form-g"><label class="form-lbl">Date of Detection</label><input class="form-ctrl" id="cl-date" type="date" value="${initDate}" oninput="updateDevIdPreview();clVesselLists()"></div>
     </div>
     <div class="form-g"><label class="form-lbl">Title / Problem Description</label><input class="form-ctrl" id="cl-title" value="${c?.title||''}" placeholder="Brief, factual description of the deviation"></div>
     <div class="form-row">
       <div class="form-g"><label class="form-lbl">Pool</label><select class="form-ctrl" id="cl-pool" onchange="clPoolChange();updateDevIdPreview()">${poolOpts}</select></div>
-      <div class="form-g" id="cl-terminal-wrap" style="display:${initTerms.length?'block':'none'}"><label class="form-lbl">Terminal</label><select class="form-ctrl" id="cl-terminal" onchange="updateDevIdPreview()">${termOpts}</select></div>
+      <div class="form-g" id="cl-terminal-wrap" style="display:${initTerms.length?'block':'none'}"><label class="form-lbl">Terminal</label><select class="form-ctrl" id="cl-terminal" onchange="updateDevIdPreview();clVesselLists()">${termOpts}</select></div>
     </div>
     <div class="form-row cols2">
-      <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. MAAGFW641E"></div>
-      <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" value="${c?.vesselName||''}" placeholder="e.g. MSC ANNA"></div>
+      <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" list="cl-dl-visits" oninput="clVesselVisitChange()" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. MAAGFW641E"><datalist id="cl-dl-visits"></datalist></div>
+      <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" list="cl-dl-names" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><datalist id="cl-dl-names"></datalist></div>
     </div>
     <div class="form-g"><label class="form-lbl">Related Work Instruction</label><select class="form-ctrl" id="cl-wi"><option value="">— None / Not applicable —</option>${buildWIOpts(c?.relatedWI||'')}</select></div>
     <div class="form-row">
@@ -5374,6 +5410,43 @@ async function saveVesselCalls(){
 window.saveVesselCalls=saveVesselCalls;
 
 // Load vessel calls on startup
+// ── Dashboard project (spc-global-dashboard → terminals/{T}/years/{Y}/months/*.rows) ──
+// Read-only link: vessel name + "Id visit" + ETB per terminal. Needs the Dashboard rules to allow read on
+// meta/known_terminals and terminals/{t}/years/{y}/months/{m}. Failures never break the deviation form.
+let _db3=null;
+async function getDbDash(){
+  if(_db3)return _db3;
+  const {initializeApp,getApps}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+  const {getFirestore}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+  const cfg={apiKey:"AIzaSyDyiP1QvC-SeANx7DN956PW5mYiB3bmJp8",authDomain:"spc-global-dashboard.firebaseapp.com",projectId:"spc-global-dashboard",storageBucket:"spc-global-dashboard.firebasestorage.app",messagingSenderId:"457382985063",appId:"1:457382985063:web:f05709e636749d3e84c3c2"};
+  const app=getApps().find(a=>a.name==='spc-dashboard')||initializeApp(cfg,'spc-dashboard');
+  _db3=getFirestore(app);return _db3;
+}
+async function loadDashboardVessels(){
+  const out=[];
+  try{
+    const {collection,getDocs,getDoc,doc}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const d=await getDbDash();
+    let terms=[];
+    try{const k=await getDoc(doc(d,'meta','known_terminals'));if(k.exists()){const v=k.data().value;terms=typeof v==='string'?JSON.parse(v):(v||[]);}}catch(e){}
+    if(!terms.length)terms=Object.values(POOL_TERMINALS).flat();
+    const yr=new Date().getFullYear();
+    for(const t of terms){
+      for(const y of [yr,yr-1,yr-2]){
+        let snap;try{snap=await getDocs(collection(d,'terminals',t,'years',String(y),'months'));}catch(e){throw e;}
+        snap.forEach(m=>(m.data().rows||[]).forEach(r=>{
+          const visit=String(r['Id visit']==null?'':r['Id visit']).trim();if(!visit)return;
+          out.push({id:'dash-'+t+'-'+visit,vesselVisit:visit,vesselName:String(r['Vessel Name']||'').trim(),terminal:String(r['Terminal']||t).trim().toUpperCase(),etb:r['ETB']||null,service:r['Service']||'',operatorCode:r['Line op']||'',source:'dashboard'});
+        }));
+      }
+    }
+    window.__dashVesselErr='';
+  }catch(e){
+    console.warn('loadDashboardVessels failed:',e&&e.message);
+    window.__dashVesselErr=(e&&e.code)||(e&&e.message)||'error';
+  }
+  return out;
+}
 // ── Secondary Firebase project (spc-data-management-platform → vessels) ──
 let _db2=null;
 async function getDb2(){
@@ -5417,6 +5490,11 @@ async function loadVesselCalls(){
     console.warn('loadVesselCalls failed:',e.message);
     ST.vesselCalls=[];
   }
+  // Add the Dashboard's vessel calls (name + visit per terminal), skipping any already known
+  const dv=await loadDashboardVessels();
+  const have=new Set(ST.vesselCalls.map(v=>(v.terminal||'')+'|'+(v.vesselVisit||'').toUpperCase()));
+  dv.forEach(v=>{const k=v.terminal+'|'+v.vesselVisit.toUpperCase();if(!have.has(k)){have.add(k);ST.vesselCalls.push(v);}});
+  console.log(`✓ Dashboard vessels added: ${dv.length}`);
 }
 
 // ═══════════════════════════════════════════════════════════

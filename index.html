@@ -2894,7 +2894,7 @@ body {background:#041321;}
     <!-- ── CLAIMS ── -->
     <div id="pg-claims" class="pg">
       <div class="sec-hd"><h2>5D Deviations Management</h2><div class="sec-line"></div><button class="btn btn-out btn-sm" id="claims-rekey-btn" onclick="devRekeyPreview()" style="display:none">🔑 Update keys</button><button class="btn btn-acc btn-sm" id="claims-new-btn" onclick="openClaimModal(null)" style="display:none">+ New Deviation</button></div>
-      <div class="fbar"><input class="form-ctrl" id="cl-f-q" placeholder="🔍  Search deviations…" oninput="renderClaims()" style="max-width:300px"><select class="form-ctrl" id="cl-f-pool" onchange="clFilterPoolChange()" style="max-width:160px"><option value="">All pools</option></select><select class="form-ctrl" id="cl-f-term" onchange="renderClaims()" style="max-width:160px"><option value="">All terminals</option></select><select class="form-ctrl" id="cl-f-year" onchange="renderClaims()" style="max-width:130px"><option value="">All years</option></select><select class="form-ctrl" id="cl-f-status" onchange="renderClaims()" style="max-width:180px"><option value="">All status</option><option>Open</option><option>In Progress</option><option>Closed</option></select></div>
+      <div class="fbar"><input class="form-ctrl" id="cl-f-q" placeholder="🔍  Search title, key, vessel name or visit…" oninput="renderClaims()" style="max-width:300px"><select class="form-ctrl" id="cl-f-pool" onchange="clFilterPoolChange()" style="max-width:160px"><option value="">All pools</option></select><select class="form-ctrl" id="cl-f-term" onchange="renderClaims()" style="max-width:160px"><option value="">All terminals</option></select><select class="form-ctrl" id="cl-f-year" onchange="renderClaims()" style="max-width:130px"><option value="">All years</option></select><select class="form-ctrl" id="cl-f-status" onchange="renderClaims()" style="max-width:180px"><option value="">All status</option><option>Open</option><option>In Progress</option><option>Closed</option></select></div>
       <div class="claims-list" id="claims-list"></div>
     </div>
 
@@ -4196,7 +4196,7 @@ function renderClaims(){
   if(fYear)list=list.filter(c=>(c.date||'').startsWith(fYear));
   if(fPool)list=list.filter(c=>c.pool===fPool);
   if(fTerm)list=list.filter(c=>c.terminal===fTerm);
-  if(q){const ql=q.toLowerCase();list=list.filter(c=>c.title.toLowerCase().includes(ql)||c.id.toLowerCase().includes(ql)||(c.pool||'').toLowerCase().includes(ql)||(c.vessel||'').toLowerCase().includes(ql)||(c.plannerName||'').toLowerCase().includes(ql)||(c.source||'').toLowerCase().includes(ql));}
+  if(q){const ql=q.toLowerCase();list=list.filter(c=>c.title.toLowerCase().includes(ql)||c.id.toLowerCase().includes(ql)||(c.pool||'').toLowerCase().includes(ql)||(c.vessel||'').toLowerCase().includes(ql)||(c.vesselName||'').toLowerCase().includes(ql)||(c.vesselVisit||'').toLowerCase().includes(ql)||(c.terminal||'').toLowerCase().includes(ql)||(c.plannerName||'').toLowerCase().includes(ql)||(c.source||'').toLowerCase().includes(ql));}
   if(status)list=list.filter(c=>c.status===status);
   const el=document.getElementById('claims-list');
   if(!list.length){el.innerHTML=`<div class="empty"><div class="empty-ico">🔍</div><h3>No deviations yet</h3><p>Log and track deviations through the 5D methodology.</p></div>`;return;}

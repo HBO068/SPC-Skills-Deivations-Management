@@ -4295,12 +4295,22 @@ function _clStatus(matchCount,nm){
   const st=document.getElementById('cl-vessel-status');if(!st)return;
   const nd=(ST.vesselCalls||[]).filter(v=>v.source==='dashboard').length;
   st.textContent=window.__dashVesselState==='error'?`⚠ Dashboard vessels not readable (${window.__dashVesselErr}) — showing the other vessel list`:window.__dashVesselState==='ok'?(nd?`${nd} Dashboard vessel calls loaded${nm?` · ${matchCount} match “${nm}”`:''}`:'Dashboard connected but no vessel rows found'):'Loading Dashboard vessels…';
-  st.style.color=window.__dashVesselState==='error'?'var(--hold)':'var(--t3)';
+  st.textContent+=window.__vrErr?` · ⚠ saving a copy failed (${window.__vrErr})`:` · ${window.__vrCount||0} saved in this platform`;
+  st.style.color=(window.__dashVesselState==='error'||window.__vrErr)?'var(--hold)':'var(--t3)';
 }
-window.clVesselLists=function(){ // status line only (lists are built live by the dropdowns below)
+window.clVesselLists=function(){ // status line + the visible visit list of the chosen vessel
   const nm=((document.getElementById('cl-vessel-name')||{}).value||'').trim();
   const NM=nm.toUpperCase();
-  _clStatus(NM?_clVcScope().filter(v=>(v.vesselName||'').toUpperCase().includes(NM)).length:0,nm);
+  const vs=NM?_clVcScope().filter(v=>(v.vesselName||'').toUpperCase().includes(NM)):[];
+  _clStatus(vs.length,nm);
+  const pn=document.getElementById('cl-visit-panel');if(!pn)return;
+  const cur=((document.getElementById('cl-vessel-visit')||{}).value||'').trim();
+  const exact=vs.filter(v=>(v.vesselName||'').toUpperCase()===NM);
+  const list=(exact.length?exact:vs).sort((a,b)=>(b.etb||'').localeCompare(a.etb||''));
+  if(!NM||!list.length){pn.style.display='none';pn.innerHTML='';return;}
+  pn.style.display='block';
+  pn.innerHTML=`<div style="font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--t2);margin-bottom:5px">VISITS OF ${_clEsc(exact.length?exact[0].vesselName:nm)} — ${list.length} · click one</div>
+  <div style="max-height:170px;overflow:auto;border:1px solid var(--brd2,#2a4a66);border-radius:9px;background:var(--bg2,#0f2236)">${list.slice(0,200).map(v=>`<div data-v="${_clEsc(v.vesselVisit)}" onclick="clPopPick('visit',this.dataset.v)" style="display:flex;justify-content:space-between;gap:10px;padding:7px 12px;cursor:pointer;border-bottom:1px solid var(--brd,#1c3550);${v.vesselVisit===cur?'background:rgba(66,176,213,.22)':''}" onmouseover="this.style.background='rgba(66,176,213,.15)'" onmouseout="this.style.background='${v.vesselVisit===cur?'rgba(66,176,213,.22)':''}'"><b style="color:var(--t0)">${_clEsc(v.vesselVisit)}</b><span style="font-size:11px;color:var(--t2)">${_clEsc(v.vesselName||'')} · ${_clEsc(v.terminal||'')} · ETB ${_clEsc((v.etb||'').slice(0,10))}</span></div>`).join('')}</div>`;
 };
 // ── Custom dropdowns: Vessel Name (unique vessels) and Vessel Visit (filtered by the vessel name typed) ──
 let _clPopFor=null;
@@ -4354,7 +4364,7 @@ window.clPopPick=function(kind,val){
   clVesselLists();
 };
 window.clVesselNameChange=function(){ // typing in Vessel Name
-  clPopShow('name');
+  clPopShow('name');clVesselLists();
 };
 window.clVesselVisitChange=function(){ // typing in Vessel Visit
   clPopShow('visit');
@@ -4539,6 +4549,7 @@ function openClaimModal(id){
       <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" autocomplete="off" onfocus="clPopShow('visit')" onclick="clPopShow('visit')" onblur="clPopBlur('visit')" oninput="clVesselVisitChange()" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. DTA-2602"></div>
       <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" autocomplete="off" onfocus="clPopShow('name')" onclick="clPopShow('name')" onblur="clPopBlur('name')" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><div id="cl-vessel-status" style="font-size:10px;margin-top:4px;color:var(--t3)"></div></div>
     </div>
+    <div id="cl-visit-panel" style="display:none;margin-top:-6px;margin-bottom:12px"></div>
     <div class="form-g"><label class="form-lbl">Related Work Instruction</label><select class="form-ctrl" id="cl-wi"><option value="">— None / Not applicable —</option>${buildWIOpts(c?.relatedWI||'')}</select></div>
     <div class="form-row">
       <div class="form-g"><label class="form-lbl">SQDCP Category</label><select class="form-ctrl" id="cl-cat">${SQDCP.map(s=>`<option${c?.cat===s?' selected':''}>${s}</option>`).join('')}</select></div>
@@ -5539,7 +5550,7 @@ async function loadVesselCalls(){
   const idx=new Map(ST.vesselCalls.map((v,i)=>[(v.terminal||'')+'|'+(v.vesselVisit||'').toUpperCase(),i]));
   const put=v=>{const k=v.terminal+'|'+v.vesselVisit.toUpperCase();if(idx.has(k))ST.vesselCalls[idx.get(k)]=v;else{idx.set(k,ST.vesselCalls.length);ST.vesselCalls.push(v);}};
   const reg=await loadVesselRegistry();
-  reg.forEach(put);
+  reg.forEach(put);window.__vrCount=reg.length;
   window.__dashVesselState=window.__dashVesselState||'loading';
   // 2) Live read of the Dashboard; anything new or changed is added here and saved to vesselRegistry
   const dv=await loadDashboardVessels();
@@ -5548,7 +5559,7 @@ async function loadVesselCalls(){
   dv.forEach(put);
   if(window.__dashVesselState==='error'&&reg.length)window.__dashVesselState='ok'; // saved copy is available
   console.log(`✓ Vessels: ${reg.length} saved, ${dv.length} live, ${fresh.length} new/changed`);
-  if(fresh.length&&canEdit())syncVesselRegistry(fresh).catch(e=>console.warn('vesselRegistry sync failed',e&&e.message));
+  if(fresh.length&&canEdit())syncVesselRegistry(fresh).then(()=>{window.__vrCount=(window.__vrCount||0)+fresh.length;window.__vrErr='';}).catch(e=>{window.__vrErr=(e&&e.code)||(e&&e.message)||'error';console.warn('vesselRegistry sync failed',e&&e.message);});
 }
 // ── vesselRegistry: this platform's own copy, one doc per terminal+year, only ever added to / updated ──
 async function loadVesselRegistry(){

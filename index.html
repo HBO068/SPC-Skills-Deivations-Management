@@ -4209,7 +4209,7 @@ function renderClaims(){
       <div class="cr-body">
         <div class="cr-id-col">
           <div class="cr-id">${c.id}</div>
-          <span class="cr-sev-badge" style="color:${sevObj.color};background:${sevObj.color}18">${c.sev||'P3'}</span>
+          <div style="display:flex;align-items:center;gap:4px"><span class="cr-sev-badge" style="color:${sevObj.color};background:${sevObj.color}18">${c.sev||'P3'}</span>${devCatBadges(c)}</div>
           <span class="cr-src" style="background:${isInt?'rgba(59,158,255,.15)':'rgba(245,166,35,.15)'};color:${isInt?'var(--info)':'var(--hold)'}">${isInt?'INT':'EXT'}</span>
         </div>
         <div class="cr-content">
@@ -4558,6 +4558,11 @@ window.clWIRefresh=async function(force){
   sel.innerHTML=html;sel.value=keep||'';
 };
 
+const SQ_COL={S:'#2f8fe8',Q:'#52c241',D:'#ff8a1f',C:'#8a63d2',P:'#1fc2b4'}; // SQDCP palette (P = Process)
+function devCatBadges(c){
+  return devCats(c).map(x=>{const k=x.split(' · ')[0];const col=SQ_COL[k]||'#8aa';
+    return `<span title="${_clEsc(x)}" style="font-family:var(--fh);font-size:10px;font-weight:800;border-radius:5px;padding:2px 6px;color:${col};background:${col}22;box-shadow:0 0 7px ${col}66">${k}</span>`;}).join('');
+}
 function devCats(c){ // all SQDCP categories of a deviation (older records only have the single `cat`)
   if(!c)return [];
   if(Array.isArray(c.cats)&&c.cats.length)return c.cats;
@@ -4715,7 +4720,7 @@ function openDetail(id){
       <div class="cdh-meta" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         ${srcBadge}
         <span style="font-size:11px;font-weight:700;color:${sevObj.color};background:${sevObj.color}18;border-radius:5px;padding:2px 8px">${c.sev||'P3'}</span>
-        <span class="bd" style="background:rgba(100,120,160,.15);color:var(--t2)">${catShort}</span>
+        <span style="display:inline-flex;gap:4px;vertical-align:middle">${devCatBadges(c)||catShort}</span>
         <span class="bd ${c.status==='Closed'?'bd-go':c.status==='In Progress'?'bd-hold':'bd-stop'}">${c.status||'Open'}</span>
         <span style="font-size:11px;color:var(--t3)">${c.date||'—'}</span>
       </div>

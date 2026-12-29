@@ -4311,6 +4311,7 @@ function _clPop(){
     document.body.appendChild(d);}
   return d;
 }
+window.clPopBlur=function(kind){setTimeout(()=>{if(_clPopFor===kind)clPopHide();},150);};
 window.clPopHide=function(){const d=document.getElementById('cl-pop');if(d)d.style.display='none';_clPopFor=null;};
 window.clPopShow=function(kind){
   const inp=document.getElementById(kind==='name'?'cl-vessel-name':'cl-vessel-visit');if(!inp)return;
@@ -4535,8 +4536,8 @@ function openClaimModal(id){
       <div class="form-g" id="cl-terminal-wrap" style="display:${initTerms.length?'block':'none'}"><label class="form-lbl">Terminal</label><select class="form-ctrl" id="cl-terminal" onchange="updateDevIdPreview();clVesselLists()">${termOpts}</select></div>
     </div>
     <div class="form-row cols2">
-      <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" autocomplete="off" onfocus="clPopShow('visit')" onclick="clPopShow('visit')" onblur="setTimeout(clPopHide,150)" oninput="clVesselVisitChange()" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. DTA-2602"></div>
-      <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" autocomplete="off" onfocus="clPopShow('name')" onclick="clPopShow('name')" onblur="setTimeout(clPopHide,150)" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><div id="cl-vessel-status" style="font-size:10px;margin-top:4px;color:var(--t3)"></div></div>
+      <div class="form-g"><label class="form-lbl">Vessel Visit (Call Reference)</label><input class="form-ctrl" id="cl-vessel-visit" autocomplete="off" onfocus="clPopShow('visit')" onclick="clPopShow('visit')" onblur="clPopBlur('visit')" oninput="clVesselVisitChange()" value="${c?.vesselVisit||c?.vessel||''}" placeholder="e.g. DTA-2602"></div>
+      <div class="form-g"><label class="form-lbl">Vessel Name</label><input class="form-ctrl" id="cl-vessel-name" autocomplete="off" onfocus="clPopShow('name')" onclick="clPopShow('name')" onblur="clPopBlur('name')" oninput="clVesselNameChange()" value="${c?.vesselName||''}" placeholder="Type vessel name — visit fills automatically"><div id="cl-vessel-status" style="font-size:10px;margin-top:4px;color:var(--t3)"></div></div>
     </div>
     <div class="form-g"><label class="form-lbl">Related Work Instruction</label><select class="form-ctrl" id="cl-wi"><option value="">— None / Not applicable —</option>${buildWIOpts(c?.relatedWI||'')}</select></div>
     <div class="form-row">
@@ -5534,11 +5535,42 @@ async function loadVesselCalls(){
     console.warn('loadVesselCalls failed:',e.message);
     ST.vesselCalls=[];
   }
-  // Add the Dashboard's vessel calls (name + visit per terminal), skipping any already known
+  // 1) Own saved copy of the Dashboard vessels (collection vesselRegistry) — survives deletions in the Dashboard
+  const idx=new Map(ST.vesselCalls.map((v,i)=>[(v.terminal||'')+'|'+(v.vesselVisit||'').toUpperCase(),i]));
+  const put=v=>{const k=v.terminal+'|'+v.vesselVisit.toUpperCase();if(idx.has(k))ST.vesselCalls[idx.get(k)]=v;else{idx.set(k,ST.vesselCalls.length);ST.vesselCalls.push(v);}};
+  const reg=await loadVesselRegistry();
+  reg.forEach(put);
+  window.__dashVesselState=window.__dashVesselState||'loading';
+  // 2) Live read of the Dashboard; anything new or changed is added here and saved to vesselRegistry
   const dv=await loadDashboardVessels();
-  const have=new Set(ST.vesselCalls.map(v=>(v.terminal||'')+'|'+(v.vesselVisit||'').toUpperCase()));
-  dv.forEach(v=>{const k=v.terminal+'|'+v.vesselVisit.toUpperCase();if(!have.has(k)){have.add(k);ST.vesselCalls.push(v);}});
-  console.log(`✓ Dashboard vessels added: ${dv.length}`);
+  const regKey=new Map(reg.map(v=>[v.terminal+'|'+v.vesselVisit.toUpperCase(),v]));
+  const fresh=dv.filter(v=>{const r=regKey.get(v.terminal+'|'+v.vesselVisit.toUpperCase());return !r||r.vesselName!==v.vesselName||(r.etb||'')!==(v.etb||'');});
+  dv.forEach(put);
+  if(window.__dashVesselState==='error'&&reg.length)window.__dashVesselState='ok'; // saved copy is available
+  console.log(`✓ Vessels: ${reg.length} saved, ${dv.length} live, ${fresh.length} new/changed`);
+  if(fresh.length&&canEdit())syncVesselRegistry(fresh).catch(e=>console.warn('vesselRegistry sync failed',e&&e.message));
+}
+// ── vesselRegistry: this platform's own copy, one doc per terminal+year, only ever added to / updated ──
+async function loadVesselRegistry(){
+  try{
+    const snap=await getDocs(collection(db,'vesselRegistry'));
+    const out=[];
+    snap.forEach(d=>(d.data().rows||[]).forEach(r=>{if(!r.visit)return;
+      out.push({id:'dash-'+d.data().terminal+'-'+r.visit,vesselVisit:r.visit,vesselName:r.name||'',terminal:d.data().terminal,etb:r.etb||null,service:r.service||'',operatorCode:r.line||'',source:'dashboard'});}));
+    return out;
+  }catch(e){console.warn('loadVesselRegistry failed:',e&&e.message);return [];}
+}
+async function syncVesselRegistry(rows){
+  const groups={};
+  rows.forEach(v=>{const y=(v.etb||'').slice(0,4)||'0000';const k=v.terminal+'_'+y;(groups[k]=groups[k]||{terminal:v.terminal,year:y,rows:[]}).rows.push(v);});
+  for(const k of Object.keys(groups)){
+    const g=groups[k];const ref=doc(db,'vesselRegistry',k);
+    let cur=[];try{const sn=await getDoc(ref);if(sn.exists())cur=sn.data().rows||[];}catch(e){}
+    const m=new Map(cur.map(r=>[String(r.visit).toUpperCase(),r]));
+    g.rows.forEach(v=>m.set(v.vesselVisit.toUpperCase(),{visit:v.vesselVisit,name:v.vesselName,etb:v.etb||null,service:v.service||'',line:v.operatorCode||''}));
+    await setDoc(ref,{terminal:g.terminal,year:g.year,rows:[...m.values()],updatedAt:Date.now()});
+  }
+  console.log('✓ vesselRegistry updated');
 }
 
 // ═══════════════════════════════════════════════════════════
